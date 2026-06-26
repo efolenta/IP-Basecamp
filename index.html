@@ -538,8 +538,9 @@
       const layers = liftLayers(LAYERS_BASE, 0);
 
       // Key y positions derived from actual layer geometry
-      const peakY  = layers[0].pts.reduce((mn, pt) => Math.min(mn, pt.y), 1); // tallest peak
-      const frontTopY = layers[2].pts.reduce((mn, pt) => Math.min(mn, pt.y), 1); // top of foreground
+      // Visible viewport width and canvas offset (canvas may be wider than viewport on mobile)
+      const VW      = window.innerWidth;
+      const offsetX = (W - VW) / 2; // pixels cropped from left edge
 
       ctx.clearRect(0, 0, W, H);
 
@@ -551,10 +552,25 @@
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
 
+      // ── Sun / Moon — geometry-anchored positions ─────────────
+      // All Y positions derived from actual mountain layer data so
+      // sun always sets behind peaks and moon always rises from behind
+      // them on every screen size and aspect ratio.
+      const tallestPeakY = layers[0].pts.reduce((mn, pt) => Math.min(mn, pt.y), 1);
+      const frontRidgeY  = layers[2].pts.reduce((mn, pt) => Math.min(mn, pt.y), 1);
+
+      // Sky ceiling: halfway between top of canvas and tallest peak
+      const skyCeiling   = tallestPeakY * 0.50;
+
+      // Responsive x spread: slightly tighter on narrow screens
+      const isMobile     = VW <= 768;
+      const sunFracX     = isMobile ? 0.68 : 0.72;
+      const moonFracX    = isMobile ? 0.32 : 0.28;
+
       // ── Sun ──────────────────────────────────────────────────
-      const sunX      = W * 0.72;
-      const sunStartY = H * 0.14;
-      const sunEndY   = H * (peakY + 0.10);
+      const sunX      = offsetX + VW * sunFracX;
+      const sunStartY = H * skyCeiling;               // high in sky above peaks
+      const sunEndY   = H * (tallestPeakY + 0.06);   // just behind tallest peak
       const sunY      = lerp(sunStartY, sunEndY, e);
       const sunA      = lerp(1, 0, Math.min(1, e * 2));
 
@@ -576,7 +592,7 @@
       // Sunset horizon glow during transition
       const glowA = Math.sin(Math.PI * Math.min(1, e / 0.7)) * 0.36;
       if (glowA > 0.01) {
-        const hy = H * (peakY + 0.06);
+        const hy = H * (tallestPeakY + 0.06);
         const hg = ctx.createRadialGradient(sunX, hy, 0, sunX, hy, H * 0.55);
         hg.addColorStop(0,   `rgba(248,108,28,${glowA})`);
         hg.addColorStop(0.5, `rgba(180,60,8,${glowA * 0.35})`);
@@ -586,11 +602,15 @@
       }
 
       // ── Moon — phase-aware ───────────────────────────────────
-      const moonX      = W * 0.20;
-      const moonStartY = H * (peakY + 0.06);
-      const moonEndY   = H * 0.15;
+      // moonX/moonY are always in the visible viewport portion of the canvas.
+      // moonStartY rises from just behind the back mountain range top,
+      // moonEndY sits comfortably in the upper sky.
+      // We use VW-relative x so it's always visible on any screen width.
+      const moonX      = offsetX + VW * moonFracX;
+      const moonStartY = H * Math.min(frontRidgeY + 0.04, 0.82); // just behind front ridge
+      const moonEndY   = H * skyCeiling;                          // mirrors sun start height
       const moonY      = lerp(moonStartY, moonEndY, e);
-      const moonA      = lerp(0, 1, Math.max(0, (e - 0.4) / 0.6));
+      const moonA      = lerp(0, 1, Math.max(0, (e - 0.35) / 0.65));
       const MOON_R     = 26;
 
       if (moonA > 0.01 && MOON_PHASE.phase > 0.05 && MOON_PHASE.phase < 0.95) {
@@ -606,78 +626,62 @@
         ctx.arc(moonX, moonY, MOON_R * 2.6, 0, Math.PI * 2);
         ctx.fill();
 
-        // ── Draw moon disc + shadow on an offscreen canvas ─────
-        // This isolates destination-out so it never punches through
-        // the main scene behind the moon.
-        const PAD  = 4; // anti-alias breathing room
+        // ── Draw moon on offscreen canvas ────────────────────────
+        // Uses a clean path-based approach — no compositing tricks.
+        // The lit shape is built from two bezier curves:
+        //   - The lit semicircle arc (always the same)
+        //   - The terminator ellipse arc (varies with phase)
+        // Combined into one filled path = clean result every time.
+        const PAD  = 4;
         const SIZE = (MOON_R + PAD) * 2;
         const oc   = document.createElement('canvas');
         oc.width   = SIZE;
         oc.height  = SIZE;
         const ox   = oc.getContext('2d');
-        const cx   = SIZE / 2; // centre of offscreen canvas
+        const cx   = SIZE / 2;
         const cy   = SIZE / 2;
+        const MC   = 'rgba(215,228,210,1)'; // moon colour
 
-        // 1. Draw full lit disc
+        // termX: x-radius of the terminator ellipse
+        // Ranges from -MOON_R (new moon) → 0 (quarter) → +MOON_R (full)
+        // sin(phase * π) peaks at 1.0 at full moon (phase=0.5)
+        // We use cos to map: phase 0→0.5 goes -1→+1, so termX goes -R→+R
+        const termX = MOON_R * Math.cos(phase * Math.PI);
+        // Positive termX = lit bulge on right (waxing)
+        // Negative termX = lit bulge on left (waning)
+
+        ox.fillStyle = MC;
         ox.beginPath();
-        ox.arc(cx, cy, MOON_R, 0, Math.PI * 2);
-        ox.fillStyle = 'rgba(215,228,210,1)';
-        ox.fill();
 
-        // 2. Carve shadow with destination-out — only affects offscreen pixels
-        ox.globalCompositeOperation = 'destination-out';
-
-        if (illumination >= 0.97) {
-          // Full moon — no shadow
-        } else if (illumination <= 0.03) {
-          // New moon — erase everything
-          ox.beginPath();
-          ox.arc(cx, cy, MOON_R, 0, Math.PI * 2);
-          ox.fillStyle = 'rgba(0,0,0,1)';
-          ox.fill();
+        if (waxing) {
+          // Lit side is RIGHT
+          // Outer edge: right semicircle (top → bottom going right)
+          ox.arc(cx, cy, MOON_R, -Math.PI / 2, Math.PI / 2, false);
+          // Terminator: ellipse from bottom back to top
+          // termX > 0 → gibbous (bulges right into dark side, so terminator curves right)
+          // termX < 0 → crescent (terminator curves left, thinning the lit sliver)
+          // termX = 0 → quarter (flat vertical line)
+          ox.bezierCurveTo(
+            cx + termX * 1.333, cy + MOON_R,   // cp1
+            cx + termX * 1.333, cy - MOON_R,   // cp2
+            cx,                 cy - MOON_R    // end (top)
+          );
         } else {
-          // Terminator is a combination of two arcs:
-          //   - One straight half (semicircle clip on the dark side)
-          //   - One ellipse whose x-radius encodes the phase curvature
-          //
-          // angle: 0 = new, π/2 = first quarter, π = full, 3π/2 = third quarter
-          const angle    = phase * 2 * Math.PI;
-          // termX: x-stretch of the terminator ellipse
-          // Positive = lit side bulges right (waxing), negative = left (waning)
-          const termX    = MOON_R * Math.cos(angle); // ranges -R to +R
-
-          ox.save();
-          // Clip to the dark half first using a semicircle
-          ox.beginPath();
-          if (waxing) {
-            // Dark half is on the left — clip left semicircle
-            ox.arc(cx, cy, MOON_R + 1, Math.PI / 2, (3 * Math.PI) / 2);
-            ox.lineTo(cx, cy);
-          } else {
-            // Dark half is on the right — clip right semicircle
-            ox.arc(cx, cy, MOON_R + 1, -Math.PI / 2, Math.PI / 2);
-            ox.lineTo(cx, cy);
-          }
-          ox.closePath();
-          ox.fillStyle = 'rgba(0,0,0,1)';
-          ox.fill();
-
-          // Now carve back with the terminator ellipse to restore the gibbous
-          // lit bulge (or deepen the crescent shadow further)
-          ox.globalCompositeOperation = 'destination-out';
-          ox.beginPath();
-          // termX > 0: waxing — ellipse is on the right (restores right gibbous)
-          // termX < 0: waning — ellipse is on the left (restores left gibbous)
-          const ex = Math.abs(termX);
-          if (ex > 0.5) {
-            ox.ellipse(cx, cy, ex, MOON_R, 0, 0, Math.PI * 2);
-            ox.fillStyle = 'rgba(0,0,0,1)';
-            ox.fill();
-          }
-          ox.restore();
+          // Lit side is LEFT
+          // Outer edge: left semicircle (top → bottom going left)
+          ox.arc(cx, cy, MOON_R, -Math.PI / 2, Math.PI / 2, true);
+          // Terminator curves opposite way
+          ox.bezierCurveTo(
+            cx - termX * 1.333, cy + MOON_R,
+            cx - termX * 1.333, cy - MOON_R,
+            cx,                 cy - MOON_R
+          );
         }
 
-        // 3. Composite offscreen moon onto main canvas with fade opacity
+        ox.closePath();
+        ox.fill();
+
+        // Composite onto main canvas with fade opacity
         ctx.save();
         ctx.globalAlpha = moonA;
         ctx.drawImage(oc, moonX - SIZE / 2, moonY - SIZE / 2);
