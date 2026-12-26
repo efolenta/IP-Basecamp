@@ -241,35 +241,12 @@
       50%       { opacity: 1; }
     }
 
-    /* Location: a small map pasted onto the page */
+    /* Location: a map sketched in ink straight onto the page */
     .place { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 34px; }
     .place .hand { text-align: right; }
-    .map {
-      position: relative;
-      height: 152px;
-      overflow: hidden;
-      border-radius: 4px;
-      background: #e9e2cd;
-      box-shadow: 0 0 0 1px rgba(60,44,20,0.35), 0 2px 5px rgba(60,44,20,0.22);
-    }
     .map[hidden] { display: none; }
-    .map-tiles { position: absolute; left: 50%; top: 50%; filter: sepia(0.42) saturate(0.8) contrast(0.96); }
-    .map-tiles img { position: absolute; width: 256px; height: 256px; max-width: none; }
-    .map-area {
-      position: absolute; left: 50%; top: 50%;
-      transform: translate(-50%, -50%);
-      border: 2px dashed #b8431a;
-      border-radius: 50%;
-      background: rgba(224,104,48,0.20);
-    }
-    .map-credit {
-      position: absolute; right: 0; bottom: 0;
-      padding: 2px 6px;
-      border-top-left-radius: 4px;
-      background: rgba(247,242,228,0.92);
-      font-family: var(--sans); font-size: 11px; line-height: 1.4;
-      color: #3d3222;
-    }
+    .map canvas { display: block; width: 100%; height: 152px; }
+    .map-credit { margin-top: 4px; font-size: 11px; line-height: 1.45; color: #5c4a33; }
     .map-note { margin-top: 6px; font-size: 12px; line-height: 1.5; color: #5c4a33; }
 
     .copy-btn {
@@ -324,7 +301,7 @@
       #ip-v4 { font-size: 30px; }
       #ip-v6 { font-size: 21px; }
       .entry { margin-top: 12px; }
-      .map { height: 128px; }
+      .map canvas { height: 128px; }
       .reading { font-size: 30px; }
     }
     @media (max-width: 340px) {
@@ -391,11 +368,10 @@
           <div class="entry">
             <div class="place"><h3 class="label">Location</h3><div class="hand" id="place">Looking…</div></div>
             <div class="map" id="map" hidden>
-              <div class="map-tiles" id="map-tiles"></div>
-              <div class="map-area" id="map-area"></div>
-              <div class="map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+              <canvas id="map-canvas" role="img" aria-label="Hand-drawn map of the area around your estimated location"></canvas>
             </div>
             <p class="map-note" id="map-note"></p>
+            <p class="map-credit" id="map-credit" hidden>Map: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
           </div>
           <div class="page-foot">
             <span>This site stores nothing</span>
@@ -1378,30 +1354,245 @@
     // ── Location and map ──────────────────────────────────────
     const KM_PER_MILE = 1.609344;
 
-    function drawMap(lat, lon, radiusKm) {
-      const map = document.getElementById('map'), tiles = document.getElementById('map-tiles'), area = document.getElementById('map-area');
-      map.hidden = false;
-      const w = map.clientWidth, h = map.clientHeight, cos = Math.cos(lat * Math.PI / 180);
-      // Closest zoom where the circle still fits, in Web Mercator meters per pixel
-      const zoom = Math.max(1, Math.min(13, Math.floor(Math.log2(156543.03 * cos * h * 0.42 / (radiusKm * 1000)))));
-      const radius = radiusKm * 1000 / (156543.03 * cos / 2 ** zoom);
-      area.style.width = area.style.height = radius * 2 + 'px';
-      const count = 2 ** zoom, sin = Math.sin(lat * Math.PI / 180);
-      const cx = (lon + 180) / 360 * count * 256;
-      const cy = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * count * 256;
-      tiles.replaceChildren();
-      for (let x = Math.floor((cx - w/2) / 256); x <= Math.floor((cx + w/2) / 256); x++) {
-        for (let y = Math.floor((cy - h/2) / 256); y <= Math.floor((cy + h/2) / 256); y++) {
-          if (y < 0 || y >= count) continue;
-          const img = new Image();
-          img.alt = '';
-          img.style.left = Math.round(x * 256 - cx) + 'px';
-          img.style.top  = Math.round(y * 256 - cy) + 'px';
-          img.src = `https://tile.openstreetmap.org/${zoom}/${(x % count + count) % count}/${y}.png`;
-          tiles.append(img);
+    // Reads the few parts of a Mapbox Vector Tile (a protobuf) that the sketch needs
+    function readTile(buffer, wanted) {
+      const bytes = new Uint8Array(buffer), text = new TextDecoder(), layers = {};
+      let at = 0;
+      const varint = () => {
+        let value = 0, scale = 1, b;
+        do { b = bytes[at++]; value += (b & 127) * scale; scale *= 128; } while (b & 128);
+        return value;
+      };
+      const zigzag = n => n % 2 ? -(n + 1) / 2 : n / 2;
+      const string = () => { const n = varint(); at += n; return text.decode(bytes.subarray(at - n, at)); };
+      const numbers = () => { const end = varint() + at, out = []; while (at < end) out.push(varint()); return out; };
+      const fields = (end, visit) => {
+        while (at < end) {
+          const key = varint(), type = key & 7;
+          if (visit(key >> 3)) continue;
+          if (type === 0) varint(); else if (type === 1) at += 8; else if (type === 5) at += 4; else at += varint();
+        }
+      };
+      const value = () => {
+        let v; const end = varint() + at;
+        fields(end, f => {
+          if (f === 1) v = string(); else if (f === 4 || f === 5 || f === 7) v = varint(); else if (f === 6) v = zigzag(varint()); else return false;
+          return true;
+        });
+        return v;
+      };
+      fields(bytes.length, f => {
+        if (f !== 3) return false;
+        const end = varint() + at, keys = [], values = [], raw = [];
+        let name, extent = 4096;
+        fields(end, g => {
+          if (g === 1) name = string();
+          else if (g === 2) {
+            const stop = varint() + at, item = { tags: [], geometry: [] };
+            fields(stop, k => {
+              if (k === 2) item.tags = numbers(); else if (k === 3) item.type = varint(); else if (k === 4) item.geometry = numbers(); else return false;
+              return true;
+            });
+            raw.push(item);
+          }
+          else if (g === 3) keys.push(string());
+          else if (g === 4) values.push(value());
+          else if (g === 5) extent = varint();
+          else return false;
+          return true;
+        });
+        if (!wanted.includes(name)) return true;
+        layers[name] = raw.map(({ tags, type, geometry }) => {
+          const props = {}, lines = [];
+          for (let i = 0; i < tags.length; i += 2) props[keys[tags[i]]] = values[tags[i + 1]];
+          let x = 0, y = 0, line;
+          for (let i = 0; i < geometry.length;) {
+            const command = geometry[i] & 7, repeat = geometry[i++] >> 3;
+            if (command === 7) { line.push([...line[0]]); continue; }
+            for (let k = 0; k < repeat; k++) {
+              x += zigzag(geometry[i++]); y += zigzag(geometry[i++]);
+              if (command === 1) lines.push(line = []);
+              line.push([x / extent, y / extent]);
+            }
+          }
+          return { props, type, lines };
+        });
+        return true;
+      });
+      return layers;
+    }
+
+    // Drops points that barely bend a line, the way a quick sketch would
+    function simplify(line, tolerance) {
+      if (line.length < 3) return line;
+      const keep = new Set([0, line.length - 1]), stack = [[0, line.length - 1]];
+      while (stack.length) {
+        const [a, b] = stack.pop(), [ax, ay] = line[a], dx = line[b][0] - ax, dy = line[b][1] - ay, span = Math.hypot(dx, dy);
+        let far = tolerance, index = 0;
+        for (let i = a + 1; i < b; i++) {
+          const px = line[i][0] - ax, py = line[i][1] - ay;
+          const d = span ? Math.abs(px * dy - py * dx) / span : Math.hypot(px, py);
+          if (d > far) { far = d; index = i; }
+        }
+        if (index) { keep.add(index); stack.push([a, index], [index, b]); }
+      }
+      return line.filter((_, i) => keep.has(i));
+    }
+
+    // A slow drift based on position, so lines still meet where two tiles join
+    const wobble = ([x, y], pass) => [
+      x + Math.sin(y * 0.11 + pass * 2.1) * 0.8 + Math.sin(x * 0.19 + y * 0.07 + pass * 4) * 0.6,
+      y + Math.sin(x * 0.12 + pass * 1.7) * 0.8 + Math.sin(y * 0.21 - x * 0.06 + pass * 3) * 0.6
+    ];
+
+    function sketch(ctx, line, pass = 0) {
+      // Long straight runs need extra points before they can wobble
+      const pts = [];
+      line.forEach((p, i) => {
+        if (i) {
+          const q = line[i - 1], n = Math.min(60, Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 14));
+          for (let k = 1; k < n; k++) pts.push(wobble([q[0] + (p[0] - q[0]) * k / n, q[1] + (p[1] - q[1]) * k / n], pass));
+        }
+        pts.push(wobble(p, pass));
+      });
+      ctx.moveTo(...pts[0]);
+      for (let i = 1; i < pts.length - 1; i++) ctx.quadraticCurveTo(...pts[i], (pts[i][0] + pts[i+1][0]) / 2, (pts[i][1] + pts[i+1][1]) / 2);
+      ctx.lineTo(...pts[pts.length - 1]);
+    }
+
+    const MAP_INK = '#2b3350', MAP_LAYERS = ['water', 'waterway', 'transportation', 'boundary', 'place'];
+    let mapPlace = null, mapWidth = 0;
+
+    async function loadTiles(lat, lon, radiusKm, w, h) {
+      // Scale the map so the circle always takes up most of the height
+      const world = 40075 * Math.cos(lat * Math.PI / 180) / radiusKm * h * 0.36;
+      const zoom = Math.max(0, Math.min(14, Math.round(Math.log2(world / 512)))), count = 2 ** zoom, size = world / count;
+      const sin = Math.sin(lat * Math.PI / 180);
+      const left = (lon + 180) / 360 * world - w / 2;
+      const top = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * world - h / 2;
+      const info = await fetch('https://tiles.openfreemap.org/planet');
+      if (!info.ok) throw new Error(info.status);
+      const url = (await info.json()).tiles[0], jobs = [];
+      for (let x = Math.floor(left / size); x * size < left + w; x++) {
+        for (let y = Math.max(0, Math.floor(top / size)); y < count && y * size < top + h; y++) {
+          jobs.push((async () => {
+            const r = await fetch(url.replace('{z}', zoom).replace('{x}', (x % count + count) % count).replace('{y}', y));
+            if (!r.ok) throw new Error(r.status);
+            const layers = readTile(await r.arrayBuffer(), MAP_LAYERS);
+            const dx = x * size - left, dy = y * size - top;
+            for (const f of Object.values(layers).flat()) f.lines = f.lines.map(l => l.map(([a, b]) => [a * size + dx, b * size + dy]));
+            return { layers, x: dx, y: dy, size };
+          })());
         }
       }
+      return { zoom, tiles: await Promise.all(jobs) };
     }
+
+    function inkMap(ctx, w, h, { tiles, zoom }) {
+      const stroke = (features, width, alpha, passes = 1, dash = []) => {
+        ctx.lineWidth = width; ctx.globalAlpha = alpha; ctx.setLineDash(dash);
+        for (let pass = 0; pass < passes; pass++) {
+          ctx.beginPath();
+          features.forEach(f => f.lines.forEach(l => { if (l.length > 1) sketch(ctx, simplify(l, 1.1), pass); }));
+          ctx.stroke();
+        }
+      };
+      ctx.strokeStyle = MAP_INK; ctx.lineJoin = ctx.lineCap = 'round';
+      for (const { layers, x, y, size } of tiles) {
+        const of = (name, test) => (layers[name] || []).filter(f => test(f.props));
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, y, size, size); ctx.clip();
+        ctx.beginPath(); ctx.rect(3, 3, w - 6, h - 6); ctx.clip();
+        // Small ponds and pools would only be ink blots at this size
+        const water = of('water', () => true).map(f => ({ lines: f.lines.filter(l => {
+          const xs = l.map(p => p[0]), ys = l.map(p => p[1]);
+          return Math.max(...xs) - Math.min(...xs) + Math.max(...ys) - Math.min(...ys) > 12;
+        }) }));
+        ctx.save();
+        ctx.beginPath();
+        water.forEach(f => f.lines.forEach(l => sketch(ctx, simplify(l, 1.1))));
+        ctx.clip('evenodd');
+        ctx.fillStyle = '#5f86a6'; ctx.globalAlpha = 0.13; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#3f6787'; ctx.globalAlpha = 0.55; ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        for (let d = -h; d < w; d += 6) sketch(ctx, [[d, h], [d + h, 0]]);
+        ctx.stroke();
+        ctx.restore();
+        stroke(of('transportation', p => p.class === 'motorway'), 0.9, 0.55);
+        // Main streets only help on maps of a few miles; wider maps get too busy
+        if (zoom > 8) stroke(of('transportation', p => p.class === 'trunk' || p.class === 'primary'), 0.8, 0.35);
+        stroke(of('waterway', p => p.class === 'river'), 0.9, 0.5);
+        stroke(of('boundary', p => p.admin_level <= 4 && !p.maritime), 1, 0.6, 1, [7, 4, 1.5, 4]);
+        stroke(water, 1.1, 0.85, 2);
+        ctx.restore();
+      }
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+
+    function drawCircle(ctx, x, y, radius) {
+      ctx.strokeStyle = '#b8431a'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+      ctx.fillStyle = 'rgba(224,104,48,0.13)';
+      ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
+      // Two loose loops that don't quite close, like a pencil going around twice
+      ctx.beginPath();
+      for (let i = 0; i <= 84; i++) {
+        const a = -2 + i / 84 * Math.PI * 4.1, r = radius + Math.sin(a * 0.75) * 1.6 + Math.sin(a * 2.3) * 0.6;
+        ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r * 0.985);
+      }
+      ctx.stroke();
+    }
+
+    function nameTowns(ctx, w, h, { tiles }) {
+      const rank = { city: 0, town: 1, village: 2 }, seen = new Set(), boxes = [];
+      const towns = tiles.flatMap(t => t.layers.place || [])
+        .filter(f => f.props.class in rank && f.lines[0])
+        .map(f => ({ name: f.props['name:en'] || f.props['name:latin'] || f.props.name, level: rank[f.props.class] * 100 + (f.props.rank || 50), x: f.lines[0][0][0], y: f.lines[0][0][1] }))
+        // Bigger places first, with a nudge toward the middle of the map
+        .map(t => ({ ...t, order: t.level + Math.hypot(t.x - w / 2, t.y - h / 2) / h * 8 }))
+        .sort((a, b) => a.order - b.order);
+      ctx.font = '400 13px Kalam, cursive'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      for (const { name, x, y } of towns) {
+        if (!name || seen.has(name) || boxes.length === 6) continue;
+        const wide = ctx.measureText(name).width, side = x + wide + 10 < w ? 1 : -1;
+        const box = [side > 0 ? x - 4 : x - wide - 10, y - 9, side > 0 ? x + wide + 10 : x + 4, y + 9];
+        if (box[0] < 4 || box[2] > w - 4 || box[1] < 3 || box[3] > h - 3) continue;
+        if (boxes.some(b => box[0] < b[2] + 4 && box[2] > b[0] - 4 && box[1] < b[3] + 2 && box[3] > b[1] - 2)) continue;
+        seen.add(name); boxes.push(box);
+        const left = side > 0 ? x + 6 : x - wide - 6;
+        ctx.strokeStyle = 'rgba(247,242,228,0.9)'; ctx.lineWidth = 4; ctx.strokeText(name, left, y + 1);
+        ctx.fillStyle = MAP_INK; ctx.fillText(name, left, y + 1);
+        ctx.beginPath(); ctx.arc(x, y, 2.1, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    async function drawMap(lat, lon, radiusKm) {
+      const map = document.getElementById('map'), credit = document.getElementById('map-credit'), canvas = document.getElementById('map-canvas');
+      mapPlace = [lat, lon, radiusKm];
+      map.hidden = credit.hidden = false;
+      const w = mapWidth = canvas.clientWidth, h = canvas.clientHeight;
+      try {
+        const [data] = await Promise.all([loadTiles(lat, lon, radiusKm, w, h), document.fonts.load('13px Kalam').catch(() => {})]);
+        if (w !== mapWidth) return; // the page was resized while this loaded
+        const ratio = Math.max(2, window.devicePixelRatio || 1), ctx = canvas.getContext('2d');
+        canvas.width = w * ratio; canvas.height = h * ratio;
+        ctx.scale(ratio, ratio);
+        inkMap(ctx, w, h, data);
+        drawCircle(ctx, w / 2, h / 2, h * 0.36);
+        nameTowns(ctx, w, h, data);
+        // Frame drawn last, with corners that overshoot a little
+        ctx.strokeStyle = MAP_INK; ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        [[[0, 3], [w, 3]], [[w - 3, 0], [w - 3, h]], [[w, h - 3], [0, h - 3]], [[3, h], [3, 0]]].forEach(l => sketch(ctx, l));
+        ctx.stroke();
+      } catch {
+        map.hidden = credit.hidden = true;
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      const canvas = document.getElementById('map-canvas');
+      if (mapPlace && canvas.clientWidth && canvas.clientWidth !== mapWidth) drawMap(...mapPlace);
+    });
 
     async function fetchLocation() {
       const place = document.getElementById('place'), note = document.getElementById('map-note');
@@ -1415,8 +1606,6 @@
         if (!(km > 0) || !Number.isFinite(lat) || !Number.isFinite(lon)) { note.textContent = 'Estimated from your IP address.'; return; }
         const miles = Math.max(1, Math.round(km / KM_PER_MILE));
         note.textContent = `Within about ${miles.toLocaleString()} ${miles === 1 ? 'mile' : 'miles'}, estimated from your IP address.`;
-        // OpenStreetMap refuses pages opened straight from a file
-        if (location.protocol === 'file:') { note.textContent += ' The map needs a web address to load.'; return; }
         drawMap(lat, lon, km);
       } catch {
         place.textContent = 'Not available';

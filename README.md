@@ -22,7 +22,7 @@ The name comes from the idea of a basecamp — your starting point before a clim
 - Displays your **public IPv4 address** instantly on load
 - Displays your **public IPv6 address** if your network supports it
 - One-click **copy to clipboard** for each address
-- Shows your **approximate location** on a small map, with a circle for the accuracy radius in miles
+- Shows your **approximate location** on a small hand-drawn map, with a circle for the accuracy radius in miles
 - Runs a **Speedtest** when you press Start: download, upload, ping and jitter
 - Clean error handling — if IPv6 isn't available, it says so gracefully
 ### The Fun Stuff
@@ -55,8 +55,7 @@ IP Basecamp is intentionally minimal:
 - **Single file** — the entire app is one `index.html`
 - **No backend** — everything runs in your browser
 - **No tracking** — this site stores nothing and has no analytics
-- **Outside services** — your browser contacts ipify, GeoJS and OpenStreetMap when the page loads, and Cloudflare when you run a Speedtest. Like any website, each one sees your IP address. They are listed under Credits.
-- **Local preview** — the map needs a web address, so run `python3 -m http.server` in this folder and open `http://localhost:8000` instead of opening the file directly
+- **Outside services** — your browser contacts ipify, GeoJS and OpenFreeMap when the page loads, and Cloudflare when you run a Speedtest. Like any website, each one sees your IP address. They are listed under Credits.
  
 ---
  
@@ -74,9 +73,11 @@ ipify requires no API key and has no tracking or data collection. It's exactly w
  
 The city, coordinates and accuracy radius come from `https://get.geojs.io/v1/ip/geo.json`. It is free and needs no API key. The location is an estimate based on your IP address, not GPS.
  
-### Map — [OpenStreetMap](https://www.openstreetmap.org/copyright)
+### Map — [OpenFreeMap](https://openfreemap.org)
  
-Map tiles are © OpenStreetMap contributors, loaded from `tile.openstreetmap.org` under its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+The map is drawn in the browser from OpenFreeMap vector tiles, which are free and need no API key. The code reads the shapes of the water, main roads, borders and towns, then redraws them on a canvas as slightly wobbly ink lines.
+ 
+Tiles are [© OpenMapTiles](https://www.openmaptiles.org/), with data from [OpenStreetMap](https://www.openstreetmap.org/copyright).
  
 ### Speedtest — [Cloudflare](https://speed.cloudflare.com)
  
