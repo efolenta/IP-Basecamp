@@ -6,7 +6,7 @@
   <title>IP Basecamp — Your Digital Coordinates</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@300;400;500;600&family=Kalam&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -21,6 +21,7 @@
       --cream-mid:    #6b5a44;
       --mono: 'IBM Plex Mono', monospace;
       --sans: 'Inter', sans-serif;
+      --hand: 'Kalam', cursive;
       --radius: 14px;
     }
 
@@ -33,8 +34,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      /* bottom padding keeps the trail and camp clear of the cards */
-      padding: clamp(84px, 15vh, 170px) 24px clamp(130px, 22vh, 210px);
+      padding: 64px 24px 28px;
       -webkit-font-smoothing: antialiased;
       position: relative;
       overflow-x: hidden;
@@ -65,9 +65,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 28px;
+      gap: 16px;
       width: 100%;
-      max-width: 540px;
     }
 
     .hero {
@@ -80,7 +79,7 @@
 
     .hero-title {
       font-family: var(--sans);
-      font-size: clamp(36px, 8vw, 54px);
+      font-size: 40px;
       font-weight: 600;
       letter-spacing: -0.02em;
       line-height: 1;
@@ -98,6 +97,8 @@
       color: #fff;
       text-shadow: 0 1px 2px rgba(16,40,64,0.75), 0 0 10px rgba(16,40,64,0.7);
     }
+
+    [data-theme="light"] .hero-tag { color: #17324a; text-shadow: none; } /* stays readable over white clouds */
 
     .theme-toggle {
       position: fixed;
@@ -172,100 +173,109 @@
     [data-theme="light"] .nav-btn[aria-selected="true"] { background: #2d5230; color: #fff; }
     button:focus-visible, a:focus-visible { outline: 2px solid var(--orange-hi); outline-offset: 2px; }
 
-    .panel { width: 100%; display: flex; flex-direction: column; gap: 22px; }
-    .panel[hidden] { display: none; }
-
-    .cards { display: flex; flex-direction: column; gap: 14px; width: 100%; }
-
-    .card {
-      border-radius: var(--radius);
-      overflow: hidden;
-      box-shadow: 0 4px 28px rgba(0,0,0,0.32), 0 1px 4px rgba(0,0,0,0.18);
-      opacity: 0;
-      transform: translateY(16px);
-      transition: opacity 0.45s ease, transform 0.45s ease;
-      /* Field Notes paper: off-white base + fine graph grid overlay */
-      background-color: #f2ead8;
-      background-image:
-        /* horizontal lines */
-        repeating-linear-gradient(
-          to bottom,
-          transparent,
-          transparent 19px,
-          rgba(180,160,120,0.21) 19px,
-          rgba(180,160,120,0.21) 20px
-        ),
-        /* vertical lines */
-        repeating-linear-gradient(
-          to right,
-          transparent,
-          transparent 19px,
-          rgba(180,160,120,0.21) 19px,
-          rgba(180,160,120,0.21) 20px
-        );
-      background-size: 20px 20px;
+    /* ── The page: one A6 sheet of dot paper, printed on both sides ── */
+    .sheet { width: 100%; max-width: 410px; perspective: 1800px; }
+    .leaf {
+      display: grid;
+      min-height: 578px; /* A6 is 105 x 148 mm */
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.45, 0.05, 0.2, 1);
     }
-
-    .card.visible { opacity: 1; transform: translateY(0); }
-    .card:nth-child(2) { transition-delay: 0.1s; }
-
-    /* Single unified card interior — no header/body split */
-    .card-inner {
-      padding: 18px 22px 20px;
+    .leaf.flipped { transform: rotateY(-180deg); }
+    .face {
+      grid-area: 1 / 1;
+      min-width: 0;
+      position: relative;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      padding: 26px 32px 18px;
+      border-radius: 10px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background-color: #f7f2e4;
+      background-image: radial-gradient(circle, rgba(86,98,92,0.40) 0.9px, transparent 1.35px);
+      background-size: 16px 16px;
+      background-position: 5px 6px;
+      box-shadow: 0 18px 40px rgba(12,16,8,0.38), 0 3px 8px rgba(12,16,8,0.28);
     }
+    .face-back { transform: rotateY(180deg); }
+    /* Shade falls across the paper while it turns */
+    .face::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, rgba(40,28,10,0.08), rgba(40,28,10,0.55));
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease-in-out;
+    }
+    .leaf.turning .face::after { opacity: 0.5; }
 
-    .card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    .page-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid #2d5230;
     }
+    .page-head h2 { font-size: 22px; font-weight: 600; color: #2d5230; }
+    .hand { font-family: var(--hand); font-size: 17px; line-height: 1.35; color: #2b3550; }
 
-    .card-label {
-      font-family: var(--mono);
-      font-size: 10px; font-weight: 600;
-      letter-spacing: 0.18em; text-transform: uppercase;
-      color: #2d5230; /* forest green */
-    }
-
-    .card-badge {
-      font-family: var(--mono);
-      font-size: 9px; font-weight: 600;
-      letter-spacing: 0.14em; text-transform: uppercase;
-      color: #2d5230;
-      background: rgba(45,82,48,0.08);
-      border: 1px solid rgba(45,82,48,0.2);
-      padding: 2px 8px; border-radius: 4px;
-    }
-
-    .card-row {
-      display: flex; align-items: center;
-      justify-content: space-between; gap: 14px;
-    }
+    .entry { margin-top: 18px; }
+    .entry-top { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
+    .label { font-family: var(--mono); font-size: 12px; font-weight: 600; color: #2d5230; }
 
     .ip-value {
       font-family: var(--mono);
-      font-size: clamp(18px, 4.5vw, 26px);
       font-weight: 600;
       color: #1c1408;
-      letter-spacing: 0.01em;
-      word-break: break-all;
-      line-height: 1.2;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
     }
-
-    .ip-value.loading { color: #b0a080; animation: pulse 1.6s ease-in-out infinite; }
-    .ip-value.error { font-size: 13px; color: #7a6448; font-weight: 400; }
+    #ip-v4 { font-size: 34px; }
+    #ip-v6 { font-size: 24px; }
+    .ip-value.loading { color: #8a7a5c; animation: pulse 1.6s ease-in-out infinite; }
+    #ip-v4.error, #ip-v6.error { font-size: 14px; line-height: 1.6; color: #6b5a44; font-weight: 400; }
 
     @keyframes pulse {
-      0%, 100% { opacity: 0.4; }
+      0%, 100% { opacity: 0.55; }
       50%       { opacity: 1; }
     }
+
+    /* Location: a small map pasted onto the page */
+    .place { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 34px; }
+    .place .hand { text-align: right; }
+    .map {
+      position: relative;
+      height: 152px;
+      overflow: hidden;
+      border-radius: 4px;
+      background: #e9e2cd;
+      box-shadow: 0 0 0 1px rgba(60,44,20,0.35), 0 2px 5px rgba(60,44,20,0.22);
+    }
+    .map[hidden] { display: none; }
+    .map-tiles { position: absolute; left: 50%; top: 50%; filter: sepia(0.42) saturate(0.8) contrast(0.96); }
+    .map-tiles img { position: absolute; width: 256px; height: 256px; max-width: none; }
+    .map-area {
+      position: absolute; left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      border: 2px dashed #b8431a;
+      border-radius: 50%;
+      background: rgba(224,104,48,0.20);
+    }
+    .map-credit {
+      position: absolute; right: 0; bottom: 0;
+      padding: 2px 6px;
+      border-top-left-radius: 4px;
+      background: rgba(247,242,228,0.92);
+      font-family: var(--sans); font-size: 11px; line-height: 1.4;
+      color: #3d3222;
+    }
+    .map-note { margin-top: 6px; font-size: 12px; line-height: 1.5; color: #5c4a33; }
 
     .copy-btn {
       flex-shrink: 0;
       display: flex; align-items: center; gap: 6px;
+      min-height: 34px;
       padding: 7px 13px;
       background: #2d5230;
       border: 1px solid #1e3d22;
@@ -273,7 +283,6 @@
       color: #fff;
       font-family: var(--mono);
       font-size: 11px; font-weight: 600;
-      letter-spacing: 0.07em; text-transform: uppercase;
       cursor: pointer;
       transition: background 0.15s, transform 0.1s, border-color 0.15s;
       white-space: nowrap; user-select: none;
@@ -285,35 +294,38 @@
     .copy-btn svg { width: 12px; height: 12px; }
     .copy-btn:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
 
-    .note { font-size: 13px; line-height: 1.55; color: #5d4c36; }
+    .readings { display: grid; grid-template-columns: 1fr 1fr; gap: 30px 16px; margin-top: 26px; }
+    .reading { font-family: var(--mono); font-size: 38px; font-weight: 600; color: #1c1408; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .reading.empty { color: #8a7a5c; }
+    .reading.live { color: #a83f16; }
+    .reading small { font-size: 13px; font-weight: 400; color: #5c4a33; margin-left: 6px; }
+    .readings .hand { font-size: 15px; }
+    .run { display: flex; align-items: center; gap: 16px; margin-top: 34px; }
+    .run .copy-btn { min-height: 44px; padding: 0 18px; font-size: 12px; }
+    .note { font-size: 13px; line-height: 1.5; color: #4c3d29; }
     .note.error { color: #9a3412; }
-    .readings { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .readings .card-inner { gap: 6px; padding: 14px 18px 16px; }
-    .reading { font-family: var(--mono); font-size: clamp(22px, 5.5vw, 30px); font-weight: 600; color: #1c1408; line-height: 1.2; font-variant-numeric: tabular-nums; }
-    .reading.empty { color: #a08f70; }
-    .reading.live { color: #b0461a; }
-    .reading small { font-size: 12px; font-weight: 400; color: #6b5a44; margin-left: 4px; }
 
-    .footer {
-      font-size: 11px; font-family: var(--mono);
-      letter-spacing: 0.04em;
-      color: rgba(255,255,255,0.88);
-      text-align: center; line-height: 1.7;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.7), 0 0 12px rgba(0,0,0,0.5);
+    .page-foot {
+      margin-top: auto; padding-top: 14px;
+      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+      font-family: var(--mono); font-size: 11px; line-height: 1.5; color: #5c4a33;
     }
-
-    .footer a { color: #fff; text-underline-offset: 3px; }
-
-    @media (max-width: 480px) {
-      .card-row { flex-direction: column; align-items: flex-start; gap: 12px; }
-      .copy-btn { align-self: flex-start; }
-    }
+    .face a { color: #2d5230; text-underline-offset: 2px; }
+    .face a:hover { color: #a83f16; }
 
     /* Phones: nav sits left so it never meets the theme toggle */
     @media (max-width: 560px) {
       .nav { left: 18px; transform: none; }
       .nav-btn { padding: 0 11px; }
-      body { padding-left: 18px; padding-right: 18px; }
+      body { padding: 66px 18px 150px; } /* leaves the trail and camp in view */
+      .hero-title { font-size: 34px; }
+      .face { padding: 20px 22px 14px; }
+      .leaf { min-height: 500px; }
+      #ip-v4 { font-size: 30px; }
+      #ip-v6 { font-size: 21px; }
+      .entry { margin-top: 12px; }
+      .map { height: 128px; }
+      .reading { font-size: 30px; }
     }
     @media (max-width: 340px) {
       .nav { left: 10px; } .theme-toggle { right: 10px; }
@@ -321,7 +333,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .card { opacity: 1; transform: none; transition: none; }
+      .leaf, .face::after { transition: none; }
       .ip-value.loading { animation: none; }
     }
   </style>
@@ -352,78 +364,80 @@
       <div class="hero-tag">Your digital coordinates</div>
     </div>
 
-    <div class="panel" id="panel-ip" role="tabpanel" aria-labelledby="tab-ip">
-    <div class="cards">
-      <div class="card" id="card-v4">
-        <div class="card-inner">
-          <div class="card-top">
-            <div class="card-label">IPv4 Address</div>
-          </div>
-          <div class="card-row">
+    <main class="sheet">
+      <div class="leaf" id="leaf">
+        <section class="face" id="panel-ip" role="tabpanel" aria-labelledby="tab-ip">
+          <div class="page-head"><h2>My IP</h2><span class="hand" id="today"></span></div>
+          <div class="entry">
+            <div class="entry-top">
+              <h3 class="label">IPv4 address</h3>
+              <button class="copy-btn" id="btn-v4" aria-label="Copy IPv4 address" disabled>
+                <svg id="icon-v4" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                <span id="label-v4">Copy</span>
+              </button>
+            </div>
             <div class="ip-value loading" id="ip-v4">acquiring…</div>
-            <button class="copy-btn" id="btn-v4" disabled>
-              <svg id="icon-v4" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-              <span id="label-v4">Copy</span>
-            </button>
           </div>
-        </div>
-      </div>
-
-      <div class="card" id="card-v6">
-        <div class="card-inner">
-          <div class="card-top">
-            <div class="card-label">IPv6 Address</div>
-          </div>
-          <div class="card-row">
+          <div class="entry">
+            <div class="entry-top">
+              <h3 class="label">IPv6 address</h3>
+              <button class="copy-btn" id="btn-v6" aria-label="Copy IPv6 address" disabled>
+                <svg id="icon-v6" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                <span id="label-v6">Copy</span>
+              </button>
+            </div>
             <div class="ip-value loading" id="ip-v6">acquiring…</div>
-            <button class="copy-btn" id="btn-v6" disabled>
-              <svg id="icon-v6" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-              <span id="label-v6">Copy</span>
-            </button>
           </div>
-        </div>
-      </div>
-    </div>
+          <div class="entry">
+            <div class="place"><h3 class="label">Location</h3><div class="hand" id="place">Looking…</div></div>
+            <div class="map" id="map" hidden>
+              <div class="map-tiles" id="map-tiles"></div>
+              <div class="map-area" id="map-area"></div>
+              <div class="map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+            </div>
+            <p class="map-note" id="map-note"></p>
+          </div>
+          <div class="page-foot">
+            <span>This site stores nothing</span>
+            <span><a href="https://www.ipify.org" target="_blank" rel="noopener">ipify</a>, <a href="https://www.geojs.io" target="_blank" rel="noopener">GeoJS</a></span>
+          </div>
+        </section>
 
-    <div class="footer">
-      Fetched in your browser — nothing stored or logged.<br/>
-      <a href="https://www.ipify.org" target="_blank" rel="noopener">Powered by ipify</a>
-    </div>
-    </div>
-
-    <div class="panel" id="panel-speed" role="tabpanel" aria-labelledby="tab-speed" hidden>
-      <div class="cards">
-        <div class="card visible"><div class="card-inner">
-          <div class="card-top"><div class="card-label">Speedtest</div></div>
-          <div class="card-row">
-            <div class="note" id="sp-status" role="status">Measures your connection to the nearest Cloudflare server. Uses up to 100 MB of data on fast connections.</div>
+        <section class="face face-back" id="panel-speed" role="tabpanel" aria-labelledby="tab-speed" inert>
+          <div class="page-head"><h2>Speedtest</h2><span class="hand" id="sp-when">Not run yet</span></div>
+          <dl class="readings">
+            <div>
+              <dt class="label">Download</dt>
+              <dd class="reading empty" id="sp-down"><span>--</span><small>Mbps</small></dd>
+              <dd class="hand">How fast pages and video reach you</dd>
+            </div>
+            <div>
+              <dt class="label">Upload</dt>
+              <dd class="reading empty" id="sp-up"><span>--</span><small>Mbps</small></dd>
+              <dd class="hand">How fast files and calls go out</dd>
+            </div>
+            <div>
+              <dt class="label">Ping</dt>
+              <dd class="reading empty" id="sp-ping"><span>--</span><small>ms</small></dd>
+              <dd class="hand">Round trip to the test server</dd>
+            </div>
+            <div>
+              <dt class="label">Jitter</dt>
+              <dd class="reading empty" id="sp-jitter"><span>--</span><small>ms</small></dd>
+              <dd class="hand">How much the ping moves around</dd>
+            </div>
+          </dl>
+          <div class="run">
             <button class="copy-btn" id="sp-start">Start</button>
+            <p class="note" id="sp-status" role="status">Uses up to 100 MB of data on fast connections.</p>
           </div>
-        </div></div>
+          <div class="page-foot">
+            <span>Runs only when you press Start</span>
+            <a href="https://speed.cloudflare.com" target="_blank" rel="noopener">Cloudflare</a>
+          </div>
+        </section>
       </div>
-      <div class="readings">
-        <div class="card visible"><div class="card-inner">
-          <div class="card-label">Download</div>
-          <div class="reading empty" id="sp-down"><span>--</span><small>Mbps</small></div>
-        </div></div>
-        <div class="card visible"><div class="card-inner">
-          <div class="card-label">Upload</div>
-          <div class="reading empty" id="sp-up"><span>--</span><small>Mbps</small></div>
-        </div></div>
-        <div class="card visible"><div class="card-inner">
-          <div class="card-label">Ping</div>
-          <div class="reading empty" id="sp-ping"><span>--</span><small>ms</small></div>
-        </div></div>
-        <div class="card visible"><div class="card-inner">
-          <div class="card-label">Jitter</div>
-          <div class="reading empty" id="sp-jitter"><span>--</span><small>ms</small></div>
-        </div></div>
-      </div>
-      <div class="footer">
-        Runs only when you press Start.<br/>
-        <a href="https://speed.cloudflare.com" target="_blank" rel="noopener">Measured with Cloudflare</a>
-      </div>
-    </div>
+    </main>
   </div>
 
   <script>
@@ -534,6 +548,9 @@
         ridge: H * 0.30,                // tallest peak
       };
       G.actorTop = G.ground - strip * 0.35;
+      // The camp sits to the right of the page when there is room, else below it
+      const beside = 205 + G.person * 3.5, fits = beside + G.person * 3.4 < VW / 2;
+      G.campX = G.cx + (fits ? beside : 0);
       backdrop   = makeLayer(W, H);
       frontdrop  = makeLayer(W, strip * 0.4);
       actors     = makeLayer(W, H - G.actorTop);
@@ -740,7 +757,7 @@
       }
       for (let i = 0; i < W / 170; i++) {
         const x = (i + noise(i*3 + 2)) * 170, y = trailTop - 3, r = strip * (0.03 + noise(i*9) * 0.035);
-        if (Math.abs(x - G.cx) < G.person * 3.4) continue; // keep the campsite clear
+        if (Math.abs(x - G.campX) < G.person * 3.4) continue; // keep the campsite clear
         const c = tone('rock', e);
         g.fillStyle = rgb(lerpColor(c, [20,30,40], 0.22));
         g.beginPath(); g.moveTo(x - r*1.5, y); g.lineTo(x - r, y - r); g.lineTo(x + r*0.2, y - r*1.3); g.lineTo(x + r*1.2, y - r*0.6); g.lineTo(x + r*1.6, y); g.fill();
@@ -1152,7 +1169,7 @@
     }
 
     function drawCamp(g, time) {
-      const s = G.person, x = G.cx, y = G.fireY - G.actorTop;
+      const s = G.person, x = G.campX, y = G.fireY - G.actorTop;
       const flick = 0.86 + 0.08 * Math.sin(time * 6.3) + 0.06 * Math.sin(time * 14.7 + 1);
       g.save(); // pool of light on the ground
       g.translate(x, y); g.scale(1, 0.26);
@@ -1193,7 +1210,7 @@
 
       // Sun sets behind the peaks on the right, moon rises on the left
       const narrow = VW <= 768, skyY = narrow ? 92 : Math.max(76, ridge * 0.42);
-      const sunX = left + VW * (narrow ? 0.80 : 0.76), sunY = lerp(skyY, ground * 0.72, smooth(0, 0.72, e));
+      const sunX = left + VW * (narrow ? 0.90 : 0.76), sunY = lerp(skyY, ground * 0.72, smooth(0, 0.72, e));
       const glowA = Math.sin(Math.PI * Math.min(1, e / 0.85)) * 0.62;
       if (glowA > 0.01) {
         const hy = ground * 0.66, r = Math.max(W * 0.5, H * 0.6);
@@ -1211,7 +1228,7 @@
       // A new moon stays dark on purpose
       const moonA = smooth(0.35, 0.75, e);
       if (moonA > 0 && MOON_PHASE > 0.03 && MOON_PHASE < 0.97) {
-        const mx = left + VW * (narrow ? 0.17 : 0.24), my = lerp(ground * 0.72, skyY, smooth(0.3, 1, e));
+        const mx = left + VW * (narrow ? 0.10 : 0.24), my = lerp(ground * 0.72, skyY, smooth(0.3, 1, e));
         const lit = (1 - Math.cos(MOON_PHASE * TAU)) / 2;
         const mg = ctx.createRadialGradient(mx, my, 20, mx, my, 100);
         mg.addColorStop(0, `rgba(214,226,232,${(0.08 + 0.18 * lit) * moonA})`); mg.addColorStop(1, 'rgba(200,216,230,0)');
@@ -1320,7 +1337,7 @@
       const lbl = document.getElementById(labelId);
       el.classList.remove('loading');
       if (isError) { el.classList.add('error'); el.textContent = value; return; }
-      el.textContent = value;
+      el.replaceChildren(...value.split(/(?<=:)/).flatMap(part => [part, document.createElement('wbr')])); // wrap after colons
       btn.disabled = false;
       btn.querySelector('svg').outerHTML = copySVG;
       btn.addEventListener('click', () => {
@@ -1344,8 +1361,6 @@
     }
 
     async function fetchIPs() {
-      setTimeout(() => document.getElementById('card-v4').classList.add('visible'), 80);
-      setTimeout(() => document.getElementById('card-v6').classList.add('visible'), 180);
       const failed = 'Unable to fetch — try refreshing';
       getIP('https://api.ipify.org?format=json')
         .then(ip => setIP('ip-v4', 'btn-v4', 'label-v4', ip, false))
@@ -1360,16 +1375,72 @@
         .catch(() => setIP('ip-v6', 'btn-v6', 'label-v6', failed, true));
     }
 
+    // ── Location and map ──────────────────────────────────────
+    const KM_PER_MILE = 1.609344;
+
+    function drawMap(lat, lon, radiusKm) {
+      const map = document.getElementById('map'), tiles = document.getElementById('map-tiles'), area = document.getElementById('map-area');
+      map.hidden = false;
+      const w = map.clientWidth, h = map.clientHeight, cos = Math.cos(lat * Math.PI / 180);
+      // Closest zoom where the circle still fits, in Web Mercator meters per pixel
+      const zoom = Math.max(1, Math.min(13, Math.floor(Math.log2(156543.03 * cos * h * 0.42 / (radiusKm * 1000)))));
+      const radius = radiusKm * 1000 / (156543.03 * cos / 2 ** zoom);
+      area.style.width = area.style.height = radius * 2 + 'px';
+      const count = 2 ** zoom, sin = Math.sin(lat * Math.PI / 180);
+      const cx = (lon + 180) / 360 * count * 256;
+      const cy = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * count * 256;
+      tiles.replaceChildren();
+      for (let x = Math.floor((cx - w/2) / 256); x <= Math.floor((cx + w/2) / 256); x++) {
+        for (let y = Math.floor((cy - h/2) / 256); y <= Math.floor((cy + h/2) / 256); y++) {
+          if (y < 0 || y >= count) continue;
+          const img = new Image();
+          img.alt = '';
+          img.style.left = Math.round(x * 256 - cx) + 'px';
+          img.style.top  = Math.round(y * 256 - cy) + 'px';
+          img.src = `https://tile.openstreetmap.org/${zoom}/${(x % count + count) % count}/${y}.png`;
+          tiles.append(img);
+        }
+      }
+    }
+
+    async function fetchLocation() {
+      const place = document.getElementById('place'), note = document.getElementById('map-note');
+      try {
+        const r = await fetch('https://get.geojs.io/v1/ip/geo.json');
+        if (!r.ok) throw new Error(r.status);
+        const d = await r.json();
+        const lat = parseFloat(d.latitude), lon = parseFloat(d.longitude), km = Number(d.accuracy);
+        const names = [d.city, d.region, d.city && d.region ? '' : d.country].filter(Boolean);
+        place.textContent = names.join(', ') || 'Unknown';
+        if (!(km > 0) || !Number.isFinite(lat) || !Number.isFinite(lon)) { note.textContent = 'Estimated from your IP address.'; return; }
+        const miles = Math.max(1, Math.round(km / KM_PER_MILE));
+        note.textContent = `Within about ${miles.toLocaleString()} ${miles === 1 ? 'mile' : 'miles'}, estimated from your IP address.`;
+        // OpenStreetMap refuses pages opened straight from a file
+        if (location.protocol === 'file:') { note.textContent += ' The map needs a web address to load.'; return; }
+        drawMap(lat, lon, km);
+      } catch {
+        place.textContent = 'Not available';
+        note.textContent = 'Couldn’t look up a location for your IP address.';
+      }
+    }
+
     // ── Navigation ────────────────────────────────────────────
     const TABS = ['ip', 'speed'];
-    function showTab(name, focus) {
+    const leaf = document.getElementById('leaf');
+    function showTab(name, focus, animate = true) {
       TABS.forEach(k => {
         const on = k === name, tab = document.getElementById('tab-' + k);
         tab.setAttribute('aria-selected', on);
         tab.tabIndex = on ? 0 : -1;
-        document.getElementById('panel-' + k).hidden = !on;
+        document.getElementById('panel-' + k).inert = !on;
         if (on && focus) tab.focus();
       });
+      const flip = name === 'speed';
+      if (flip === leaf.classList.contains('flipped')) return;
+      leaf.classList.toggle('flipped', flip);
+      if (!animate) return;
+      leaf.classList.add('turning');
+      setTimeout(() => leaf.classList.remove('turning'), 380);
     }
     const tabFromHash = () => location.hash === '#speedtest' ? 'speed' : 'ip';
     TABS.forEach((k, i) => {
@@ -1384,7 +1455,10 @@
       });
     });
     window.addEventListener('hashchange', () => showTab(tabFromHash()));
-    showTab(tabFromHash());
+    leaf.style.transition = 'none'; // no motion on load, even when the link opens Speedtest
+    showTab(tabFromHash(), false, false);
+    leaf.offsetWidth;
+    leaf.style.transition = '';
 
     // ── Speedtest (Cloudflare's public endpoints) ─────────────
     const SPEED = 'https://speed.cloudflare.com/';
@@ -1483,7 +1557,8 @@
         await ramp([1*MB, 10*MB, 25*MB, 25*MB], 'down', n => downloadOnce(n, signal));
         say('Measuring upload…');
         await ramp([1*MB, 10*MB, 15*MB, 15*MB], 'up', n => uploadOnce(n, ping, signal));
-        say('Done. Readings vary with Wi-Fi signal and what else is using your network.');
+        say('Varies with Wi-Fi signal and what else is using your network.');
+        document.getElementById('sp-when').textContent = new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
       } catch (err) {
         ['down', 'up', 'ping'].forEach(k => {
           if (document.getElementById('sp-' + k).classList.contains('live')) setReading(k, null);
@@ -1499,7 +1574,9 @@
     }
     spStart.addEventListener('click', runSpeedtest);
 
+    document.getElementById('today').textContent = new Date().toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
     fetchIPs();
+    fetchLocation();
   </script>
 </body>
 </html>

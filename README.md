@@ -22,8 +22,16 @@ The name comes from the idea of a basecamp — your starting point before a clim
 - Displays your **public IPv4 address** instantly on load
 - Displays your **public IPv6 address** if your network supports it
 - One-click **copy to clipboard** for each address
+- Shows your **approximate location** on a small map, with a circle for the accuracy radius in miles
+- Runs a **Speedtest** when you press Start: download, upload, ping and jitter
 - Clean error handling — if IPv6 isn't available, it says so gracefully
 ### The Fun Stuff
+ 
+**A page from a field notebook**
+Everything sits on a single dot-paper page. My IP is on the front and Speedtest is on the back, and switching between them flips the page over.
+ 
+**A trail by day, a camp by night**
+Hikers and their dogs walk the trail in light mode. In dark mode they stop for the night, with tents and a campfire.
  
 **A living mountain scene**
 The background is a hand-painted canvas scene — a Firewatch-inspired landscape with three layers of mountain silhouettes, a treeline of spruce trees, and a sky that actually changes.
@@ -46,7 +54,10 @@ IP Basecamp is intentionally minimal:
 - **Vanilla HTML, CSS, and JavaScript** — no frameworks, no build tools
 - **Single file** — the entire app is one `index.html`
 - **No backend** — everything runs in your browser
-- **No tracking** — your IP is fetched for display only, never sent anywhere
+- **No tracking** — this site stores nothing and has no analytics
+- **Outside services** — your browser contacts ipify, GeoJS and OpenStreetMap when the page loads, and Cloudflare when you run a Speedtest. Like any website, each one sees your IP address. They are listed under Credits.
+- **Local preview** — the map needs a web address, so run `python3 -m http.server` in this folder and open `http://localhost:8000` instead of opening the file directly
+ 
 ---
  
 ## Credits
@@ -58,6 +69,18 @@ IP addresses are fetched using the ipify API — a free, purpose-built, CORS-fri
 - `https://api.ipify.org?format=json` — forces an IPv4 response
 - `https://api64.ipify.org?format=json` — returns IPv6 if available, falls back to IPv4
 ipify requires no API key and has no tracking or data collection. It's exactly what this project needed.
+ 
+### Location — [GeoJS](https://www.geojs.io)
+ 
+The city, coordinates and accuracy radius come from `https://get.geojs.io/v1/ip/geo.json`. It is free and needs no API key. The location is an estimate based on your IP address, not GPS.
+ 
+### Map — [OpenStreetMap](https://www.openstreetmap.org/copyright)
+ 
+Map tiles are © OpenStreetMap contributors, loaded from `tile.openstreetmap.org` under its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+ 
+### Speedtest — [Cloudflare](https://speed.cloudflare.com)
+ 
+Speeds are measured by sending test data to and from `speed.cloudflare.com`. A run uses up to 100 MB on fast connections.
  
 ### Moon Phase Calculation
  
