@@ -488,7 +488,19 @@
 
     // ── Moon phase ────────────────────────────────────────────
     // 0 = new, 0.5 = full. Counted from the new moon of Jan 6, 2000, 18:14 UTC.
-    const MOON_PHASE = ((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000 / 29.53059) % 1;
+    // Position in the lunar cycle: 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter.
+    // The moon speeds up and slows down along its orbit, so the average cycle alone can be
+    // off by more than half a day. These are the main correction terms from Meeus,
+    // "Astronomical Algorithms", chapter 48.
+    function moonPhase(ms) {
+      const t = (ms - Date.UTC(2000, 0, 1, 12)) / 86400000 / 36525, sin = deg => Math.sin(deg * Math.PI / 180);
+      const D = 297.8501921 + 445267.1114034 * t; // average angle between moon and sun
+      const S = 357.5291092 + 35999.0502909 * t;  // sun's place in its orbit
+      const M = 134.9633964 + 477198.8675055 * t; // moon's place in its orbit
+      const angle = D + 6.289 * sin(M) - 2.1 * sin(S) + 1.274 * sin(2*D - M) + 0.658 * sin(2*D) + 0.214 * sin(2*M) + 0.11 * sin(D);
+      return ((angle / 360) % 1 + 1) % 1;
+    }
+    let phase = moonPhase(Date.now());
 
     // ── Canvas and layout ─────────────────────────────────────
     const canvas = document.getElementById('scene-canvas');
@@ -827,31 +839,45 @@
 
     // ── Moon: real phase, cratered surface ────────────────────
     function makeMoon() {
-      const R = 30, layer = makeLayer(R * 2 + 4, R * 2 + 4), g = layer.g;
-      g.translate(R + 2, R + 2);
-      const waning = MOON_PHASE >= 0.5;
-      if (waning) g.scale(-1, 1); // lit side is right while waxing, left while waning
-      // The day/night line is a half ellipse: +R at new, 0 at quarter, -R at full
-      const term = R * Math.cos(MOON_PHASE * TAU);
-      g.beginPath();
-      g.arc(0, 0, R, -Math.PI / 2, Math.PI / 2);
-      g.ellipse(0, 0, Math.abs(term), R, 0, Math.PI / 2, -Math.PI / 2, term > 0);
-      g.closePath();
-      g.clip();
-      if (waning) g.scale(-1, 1); // keep the surface the right way round
-      const body = g.createRadialGradient(-6, -8, 4, 0, 0, R);
-      body.addColorStop(0, '#f3f1e2'); body.addColorStop(0.75, '#dfe1d2'); body.addColorStop(1, '#bcc4bd');
-      g.fillStyle = body;
-      g.fillRect(-R, -R, R * 2, R * 2);
-      g.fillStyle = 'rgba(134,146,150,0.42)'; // the dark lava plains
-      [[-10,-11,9,7],[3,-13,6,5],[10,-6,7,6],[15,2,4,6],[-17,0,7,10],[-8,8,7,5],[20,-10,3,3.5]].forEach(m => {
-        g.beginPath(); g.ellipse(m[0], m[1], m[2], m[3], 0.3, 0, TAU); g.fill();
-      });
-      [[-4,21,3],[9,13,2.2],[-13,17,1.8],[17,14,1.7],[3,6,1.6],[-9,-1,1.9],[-20,-12,1.6],[12,22,1.5],[6,-22,1.6]].forEach(c => {
-        g.fillStyle = 'rgba(120,130,134,0.55)'; g.beginPath(); g.arc(c[0], c[1], c[2], 0, TAU); g.fill();
-        g.fillStyle = 'rgba(250,250,240,0.75)'; g.beginPath(); g.arc(c[0] + 0.6, c[1] + 0.6, c[2] * 0.68, 0, TAU); g.fill();
-      });
+      const R = 30, scale = VW <= 768 ? 1 : 1.25, size = (R * 2 + 4) * scale;
+      const layer = makeLayer(size, size), lit = makeLayer(size, size);
+      const surface = g => {
+        g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip();
+        const body = g.createRadialGradient(-6, -8, 4, 0, 0, R);
+        body.addColorStop(0, '#f8f6e8'); body.addColorStop(0.75, '#e9eadc'); body.addColorStop(1, '#ccd3cb');
+        g.fillStyle = body;
+        g.fillRect(-R, -R, R * 2, R * 2);
+        g.fillStyle = 'rgba(134,146,150,0.42)'; // the dark lava plains
+        [[-10,-11,9,7],[3,-13,6,5],[10,-6,7,6],[15,2,4,6],[-17,0,7,10],[-8,8,7,5],[20,-10,3,3.5]].forEach(m => {
+          g.beginPath(); g.ellipse(m[0], m[1], m[2], m[3], 0.3, 0, TAU); g.fill();
+        });
+        [[-4,21,3],[9,13,2.2],[-13,17,1.8],[17,14,1.7],[3,6,1.6],[-9,-1,1.9],[-20,-12,1.6],[12,22,1.5],[6,-22,1.6]].forEach(c => {
+          g.fillStyle = 'rgba(120,130,134,0.55)'; g.beginPath(); g.arc(c[0], c[1], c[2], 0, TAU); g.fill();
+          g.fillStyle = 'rgba(250,250,240,0.75)'; g.beginPath(); g.arc(c[0] + 0.6, c[1] + 0.6, c[2] * 0.68, 0, TAU); g.fill();
+        });
+      };
+      [layer, lit].forEach(({ g }) => { g.scale(scale, scale); g.translate(R + 2, R + 2); g.save(); surface(g); g.restore(); });
+
+      // Light the moon as a ball: the sun circles it once per cycle, from behind (new) to in front (full)
+      const px = lit.c.width, data = lit.g.getImageData(0, 0, px, px), mid = (px - 1) / 2, edge = R * px / (R * 2 + 4);
+      const sunX = Math.sin(phase * TAU), sunZ = -Math.cos(phase * TAU);
+      for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) {
+        const x = (i - mid) / edge, y = (j - mid) / edge, z = Math.sqrt(Math.max(0, 1 - x*x - y*y));
+        data.data[(j * px + i) * 4 + 3] *= smooth(-0.03, 0.20, x * sunX + z * sunZ);
+      }
+      lit.g.putImageData(data, 0, 0);
+
+      // The unlit side stays faintly visible, like earthshine
+      const { g } = layer;
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(126,148,172,0.20)'; g.fillRect(-R - 2, -R - 2, R * 2 + 4, R * 2 + 4);
+      g.globalCompositeOperation = 'source-over'; g.drawImage(lit.c, -R - 2, -R - 2, R * 2 + 4, R * 2 + 4);
       return layer;
+    }
+
+    function updateMoon() {
+      phase = moonPhase(Date.now());
+      moonSprite = makeMoon();
+      drawNow();
     }
 
     // ── Hikers ────────────────────────────────────────────────
@@ -1237,9 +1263,9 @@
       }
       // A new moon stays dark on purpose
       const moonA = smooth(0.35, 0.75, e);
-      if (moonA > 0 && MOON_PHASE > 0.03 && MOON_PHASE < 0.97) {
+      if (moonA > 0 && phase > 0.03 && phase < 0.97) {
         const mx = left + VW * (narrow ? 0.10 : 0.24), my = lerp(ground * 0.72, skyY, smooth(0.3, 1, e));
-        const lit = (1 - Math.cos(MOON_PHASE * TAU)) / 2;
+        const lit = (1 - Math.cos(phase * TAU)) / 2;
         const mg = ctx.createRadialGradient(mx, my, 20, mx, my, 100);
         mg.addColorStop(0, `rgba(214,226,232,${(0.08 + 0.18 * lit) * moonA})`); mg.addColorStop(1, 'rgba(200,216,230,0)');
         ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, 100, 0, TAU); ctx.fill();
@@ -1303,6 +1329,7 @@
     stepHikers(0);
     window.addEventListener('resize', () => { resizeScene(); drawNow(); });
     document.addEventListener('visibilitychange', syncLoop);
+    setInterval(updateMoon, 10 * 60 * 1000); // keep up with the real moon if the page stays open
     reduceMotion.addEventListener('change', syncLoop);
     syncLoop();
 

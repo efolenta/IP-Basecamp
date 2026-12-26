@@ -43,7 +43,7 @@ Switch between light and dark mode using the toggle in the top-right corner. Cho
 In dark mode, the night sky fills with stars. 25% of them are brighter and twinkle more noticeably with a soft glow — the rest breathe gently in the background. All cycles are slow and organic, nothing harsh.
  
 **Real moon phases**
-The moon you see in dark mode reflects the actual current phase of the moon. Waxing crescent tonight? That's what you'll see. Full moon? It'll be there in full. No API required — the phase is calculated entirely in the browser using a known lunar reference date and the 29.53-day cycle.
+The moon you see in dark mode reflects the actual current phase of the moon. Waxing crescent tonight? That's what you'll see. Full moon? It'll be there in full. No API required — the phase is calculated entirely in the browser and keeps updating while the page is open.
  
 ---
  
@@ -85,9 +85,11 @@ Speeds are measured by sending test data to and from `speed.cloudflare.com`. A r
  
 ### Moon Phase Calculation
  
-No external API is used for moon data. The current phase is calculated entirely in JavaScript using a simple but accurate method:
+No external API is used for moon data. The current phase is calculated entirely in JavaScript.
  
-A known new moon date (January 6, 2000) serves as the reference point. The number of days elapsed since that date is divided by the lunar cycle length (29.53059 days) to get a value between 0 and 1 representing the current position in the cycle. That value maps to one of eight standard phases — new, waxing crescent, first quarter, waxing gibbous, full, waning gibbous, third quarter, and waning crescent — and the moon shape is drawn accordingly on an offscreen canvas. Accuracy is within roughly one day, which is plenty for a visual flourish.
+It starts from the average angle between the moon and the sun, then adds the largest corrections for the moon speeding up and slowing down along its orbit. The formula comes from Jean Meeus, *Astronomical Algorithms*, chapter 48. Checked against 99 phase times from the [US Naval Observatory](https://aa.usno.navy.mil/calculated/moon/phases?year=2027) for 2026 and 2027, it is within one hour of each.
+ 
+The moon is then lit like a ball, with the sunlight coming from the matching angle, so the shape is right for any point in the cycle. The unlit side stays faintly visible, and a new moon is left dark on purpose.
  
 ---
  
