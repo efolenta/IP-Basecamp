@@ -570,59 +570,79 @@
       }
       return line;
     }
-    const PEAK_LINE = roughen(PEAKS, 0.035, 4);
+    const PEAK_LINE = roughen(PEAKS, 0.022, 4);
 
-    function heightAt(line, x) {
-      for (let i = 0; i < line.length - 1; i++)
-        if (x >= line[i][0] && x <= line[i+1][0])
-          return lerp(line[i][1], line[i+1][1], (x - line[i][0]) / (line[i+1][0] - line[i][0]));
-      return line[line.length-1][1];
+    // Runs a soft curve through the points instead of sharp corners
+    function softLine(g, pts) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x, y] = pts[i], [nx, ny] = pts[i + 1];
+        g.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+      }
+      g.lineTo(...pts[pts.length - 1]);
     }
 
     function drawMountains(g, e) {
-      const gy = G.ground;
+      const gy = G.ground, at = p => [p[0] * W, p[1] * gy];
+      const rock = rgb(tone('l1', e)), rockShade = rgb(tone('l1Shade', e));
+      const snow = tone('snow', e), snowLit = rgb(snow), snowShade = rgb(lerpColor(snow, tone('l1Shade', e), 0.36));
       g.save();
       g.beginPath();
       g.moveTo(-10, gy + 10);
-      PEAK_LINE.forEach(p => g.lineTo(p[0] * W, p[1] * gy));
+      // One mountain at a time, so the valleys between them stay crisp
+      const outline = PEAK_LINE.map(at);
+      for (let i = 0; i < outline.length - 1; i += 16) {
+        g.lineTo(...outline[i]);
+        softLine(g, outline.slice(i, i + 17));
+      }
       g.lineTo(W + 10, gy + 10);
       g.closePath();
-      g.fillStyle = rgb(tone('l1', e));
+      g.fillStyle = rock;
       g.fill();
       g.clip();
       PEAKS.forEach((p, i) => {
         const isPeak = i > 0 && i < PEAKS.length - 1 && p[1] < PEAKS[i-1][1] && p[1] < PEAKS[i+1][1];
         if (!isPeak) return;
-        const x = p[0] * W, y = p[1] * gy, fall = gy - y, zig = W * 0.012;
-        // Shaded left face, split from the lit face by a jagged spine
-        g.beginPath();
-        g.moveTo(x, y - 6);
-        for (let k = 1; k <= 7; k++)
-          g.lineTo(x + (k % 2 ? 1 : -0.7) * zig * (0.6 + noise(i*9 + k)) + k * 1.5, y + fall * k / 7);
-        g.lineTo(x - W * 0.26, y + fall);
-        g.closePath();
-        g.fillStyle = rgb(tone('l1Shade', e));
-        g.fill();
-        // Snow cap with a ragged lower edge
-        if (p[1] < 0.51) {
-          const depth = gy * (0.56 - p[1]) * 0.42 + 8, half = depth * 1.5;
-          const cap = (from, to, color) => {
-            g.beginPath();
-            g.moveTo(x, y - 8);
-            g.lineTo(x + from * half, y + depth * 0.9);
-            const n = 6;
-            for (let k = 0; k <= n; k++) {
-              const u = lerp(from, to, k / n);
-              g.lineTo(x + u * half, y + depth * ((k % 2 ? 0.45 : 1.0) + noise(i*7 + k + from*3) * 0.22));
-            }
-            g.closePath();
-            g.fillStyle = color;
-            g.fill();
-          };
-          const snow = tone('snow', e);
-          cap(-1, 0.06, rgb(lerpColor(snow, tone('l1Shade', e), 0.38)));
-          cap(0, 1, rgb(snow));
+        const [x, y] = at(p), [lx, ly] = at(PEAKS[i-1]), [rx] = at(PEAKS[i+1]), fall = gy - y;
+        // One ridge line splits both the rock and the snow into a lit and a shaded side
+        const ridge = [[x, y]];
+        for (let k = 1; k <= 7; k++) {
+          const sway = (k % 2 ? 1 : -0.55) * (0.55 + noise(i*9 + k) * 0.7) * Math.min(1, k / 2.5);
+          ridge.push([x + W * (0.011 * sway + 0.0022 * k), y + fall * k / 7]);
         }
+        const shadedSide = () => {
+          g.beginPath();
+          g.moveTo(x, y - 20);
+          softLine(g, ridge);
+          // Left edge carries the mountain's own slope on down past the valley
+          g.lineTo(lx - (x - lx) * (gy - ly) / (ly - y) * 0.8, gy);
+          g.lineTo(lx, ly);
+          g.lineTo(lx, y - 20);
+          g.closePath();
+        };
+        shadedSide();
+        g.fillStyle = rockShade;
+        g.fill();
+
+        // Snow settles to one height, with a few soft tongues running down the gullies
+        const depth = gy * (0.56 - p[1]) * 0.40 + 8, step = depth * 0.36;
+        const edge = [];
+        for (let k = 0, sx = lx; sx < rx; k++) {
+          const long = k % 2 ? 0.55 + noise(i*13 + k*3.1) * 0.75 : noise(i*17 + k*2.3) * 0.22;
+          edge.push([sx, y + depth * (0.62 + long * 0.62)]);
+          sx += step * (0.65 + noise(i*5 + k*1.9) * 0.8);
+        }
+        const cap = color => {
+          g.beginPath();
+          g.moveTo(lx, y - 20);
+          g.lineTo(...edge[0]);
+          softLine(g, edge);
+          g.lineTo(edge[edge.length - 1][0], y - 20);
+          g.closePath();
+          g.fillStyle = color;
+          g.fill();
+        };
+        cap(snowLit);
+        g.save(); shadedSide(); g.clip(); cap(snowShade); g.restore();
       });
       g.restore();
 
