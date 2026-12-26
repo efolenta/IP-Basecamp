@@ -870,18 +870,15 @@
       }, o);
     }
 
-    const COATS = ['#b5773a', '#3a302a', '#e2d3b4', '#7b6a5a'];
-    function newGroup(x, withDog) {
+    function newGroup(x) {
       const roll = Math.random();
       let people = [], dog = null, pace = 40 + Math.random() * 14; // px per second at the reference size
-      if (withDog) { // the last person holds the leash
+      if (roll < 0.30) people = [newPerson({ hasPack: true })];
+      else if (roll < 0.55) people = [newPerson({ dx: 0.45 }), newPerson({ dx: -0.45 })];
+      else if (roll < 0.78) {
         people = [newPerson({ pole: false })];
-        if (roll < 0.4) people.unshift(newPerson({ dx: -0.8 }));
-        dog = { coat: pick(COATS), phase: Math.random() * TAU };
-      }
-      else if (roll < 0.36) people = [newPerson({ hasPack: true })];
-      else if (roll < 0.68) people = [newPerson({ dx: 0.45 }), newPerson({ dx: -0.45 })];
-      else {
+        dog = { coat: pick(['#b5773a', '#3a302a', '#e2d3b4', '#7b6a5a']), phase: Math.random() * TAU };
+      } else {
         people = [newPerson({ dx: 0.9, pole: false }), newPerson({ dx: 0.1, size: 0.60, pole: false, kid: true, shorts: true }), newPerson({ dx: -0.7, pole: false })];
         if (Math.random() < 0.4) people.push(newPerson({ dx: -1.45, size: 0.52, pole: false, kid: true, hasPack: false }));
         pace = 34 + Math.random() * 6;
@@ -1000,7 +997,7 @@
 
     let groups = null, nextGroup = 4;
     function stepHikers(dt) {
-      if (!groups) groups = [newGroup(G.left + VW * 0.22, true), newGroup(G.left + VW * 0.74)];
+      if (!groups) groups = [newGroup(G.left + VW * 0.22), newGroup(G.left + VW * 0.74)];
       groups.forEach(gr => {
         gr.x += gr.pace * dt * G.person / 75;
         gr.people.forEach(p => { p.phase += gr.pace * dt / 75 * TAU / (0.78 * p.size); });
@@ -1010,10 +1007,7 @@
       nextGroup -= dt;
       const enter = G.left - G.person * 2.2, limit = Math.max(2, Math.min(5, Math.round(VW / 330)));
       if (nextGroup <= 0) {
-        // Keep one or two dogs on the trail
-        const dogs = groups.filter(gr => gr.dog);
-        const withDog = dogs.every(gr => gr.x > G.left + VW * 0.4) ? dogs.length < 2 : dogs.length === 1 && Math.random() < 0.2;
-        if (groups.length < limit && groups.every(gr => gr.x > enter + G.person * 3.5)) groups.push(newGroup(enter, withDog));
+        if (groups.length < limit && groups.every(gr => gr.x > enter + G.person * 3.5)) groups.push(newGroup(enter));
         nextGroup = 3 + Math.random() * 5.5;
       }
     }
