@@ -33,6 +33,9 @@ Everything sits on a single dot-paper page. My IP is on the front and Speedtest 
 **A trail by day, a camp by night**
 Hikers and their dogs walk the trail in light mode. In dark mode they stop for the night, with tents, a campfire and a sleeping dog.
  
+**Live weather**
+The scene follows the current weather where you are: clear, partly cloudy, cloudy, fog, rain, snow or thunderstorm. Hikers pull on ponchos or beanies to match. At night the campers sit under a tarp in the rain while the dog watches from the tent, and everyone turns in when there's a storm. If the lookup fails, the sky stays clear.
+ 
 **A living mountain scene**
 The background is a hand-painted canvas scene — a Firewatch-inspired landscape with three layers of mountain silhouettes, a treeline of spruce trees, and a sky that actually changes.
  
@@ -54,8 +57,8 @@ IP Basecamp is intentionally minimal:
 - **Vanilla HTML, CSS, and JavaScript** — no frameworks, no build tools
 - **Single file** — the entire app is one `index.html`
 - **No backend** — everything runs in your browser
-- **No tracking** — this site stores nothing and has no analytics
-- **Outside services** — your browser contacts ipify, GeoJS and OpenFreeMap when the page loads, and Cloudflare when you run a Speedtest. Like any website, each one sees your IP address. They are listed under Credits.
+- **No tracking** — no analytics, and nothing is stored except your light or dark choice, which stays in your own browser
+- **Outside services** — your browser contacts ipify, GeoJS, OpenFreeMap and Open-Meteo when the page loads, and Cloudflare when you run a Speedtest. Like any website, each one sees your IP address. They are listed under Credits.
  
 ---
  
@@ -78,6 +81,10 @@ The city, coordinates and accuracy radius come from `https://get.geojs.io/v1/ip/
 The map is drawn in the browser from OpenFreeMap vector tiles, which are free and need no API key. The code reads the shapes of the water, main roads, borders and towns, then redraws them on a canvas as slightly wobbly ink lines.
  
 Tiles are [© OpenMapTiles](https://www.openmaptiles.org/), with data from [OpenStreetMap](https://www.openstreetmap.org/copyright).
+ 
+### Weather — [Open-Meteo](https://open-meteo.com)
+ 
+Current weather comes from the Open-Meteo forecast API, which is free for non-commercial use and needs no API key. The page sends your estimated location rounded to about 7 miles, and checks again every 20 minutes. Weather data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
  
 ### Speedtest — [Cloudflare](https://speed.cloudflare.com)
  

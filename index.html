@@ -13,16 +13,11 @@
     :root {
       --forest-dark:  #1a2e1c;
       --forest-mid:   #2d5230;
-      --forest-light: #4a9058;
       --orange-hi:    #e06830;
-      --cream:        #f5f0e8;
-      --cream-dark:   #ede7da;
-      --cream-text:   #2a1f14;
-      --cream-mid:    #6b5a44;
+      --paper:        #f7f2e4;
       --mono: 'IBM Plex Mono', monospace;
       --sans: 'Inter', sans-serif;
       --hand: 'Kalam', cursive;
-      --radius: 14px;
     }
 
     html, body { height: 100%; }
@@ -167,10 +162,10 @@
       transition: background 0.15s, color 0.15s;
     }
     .nav-btn:hover { color: #fff; }
-    .nav-btn[aria-selected="true"] { background: #f2ead8; color: #2d5230; }
+    .nav-btn[aria-selected="true"] { background: #f2ead8; color: var(--forest-mid); }
     [data-theme="light"] .nav-btn { color: rgba(20,40,24,0.75); }
     [data-theme="light"] .nav-btn:hover { color: var(--forest-dark); }
-    [data-theme="light"] .nav-btn[aria-selected="true"] { background: #2d5230; color: #fff; }
+    [data-theme="light"] .nav-btn[aria-selected="true"] { background: var(--forest-mid); color: #fff; }
     button:focus-visible, a:focus-visible { outline: 2px solid var(--orange-hi); outline-offset: 2px; }
 
     /* ── The page: one A6 sheet of dot paper, printed on both sides ── */
@@ -192,7 +187,7 @@
       border-radius: 10px;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      background-color: #f7f2e4;
+      background-color: var(--paper);
       background-image: radial-gradient(circle, rgba(86,98,92,0.40) 0.9px, transparent 1.35px);
       background-size: 16px 16px;
       background-position: 5px 6px;
@@ -215,14 +210,14 @@
     .page-head {
       display: flex; justify-content: space-between; align-items: baseline;
       padding-bottom: 8px;
-      border-bottom: 1.5px solid #2d5230;
+      border-bottom: 1.5px solid var(--forest-mid);
     }
-    .page-head h2 { font-size: 22px; font-weight: 600; color: #2d5230; }
+    .page-head h2 { font-size: 22px; font-weight: 600; color: var(--forest-mid); }
     .hand { font-family: var(--hand); font-size: 17px; line-height: 1.35; color: #2b3550; }
 
     .entry { margin-top: 18px; }
     .entry-top { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
-    .label { font-family: var(--mono); font-size: 12px; font-weight: 600; color: #2d5230; }
+    .label { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--forest-mid); }
 
     .ip-value {
       font-family: var(--mono);
@@ -244,7 +239,8 @@
     /* Location: a map sketched in ink straight onto the page */
     .place { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 34px; }
     .place .hand { text-align: right; }
-    .map[hidden] { display: none; }
+    .weather { text-align: right; line-height: 1.2; margin: -4px 0 8px; }
+    .map[hidden], .weather[hidden] { display: none; }
     .map canvas { display: block; width: 100%; height: 152px; }
     .map-credit { margin-top: 4px; font-size: 11px; line-height: 1.45; color: #5c4a33; }
     .map-note { margin-top: 6px; font-size: 12px; line-height: 1.5; color: #5c4a33; }
@@ -254,7 +250,7 @@
       display: flex; align-items: center; gap: 6px;
       min-height: 34px;
       padding: 7px 13px;
-      background: #2d5230;
+      background: var(--forest-mid);
       border: 1px solid #1e3d22;
       border-radius: 7px;
       color: #fff;
@@ -265,7 +261,7 @@
       white-space: nowrap; user-select: none;
     }
 
-    .copy-btn:hover { background: #3a6840; border-color: #2d5230; }
+    .copy-btn:hover { background: #3a6840; border-color: var(--forest-mid); }
     .copy-btn:active { transform: scale(0.96); }
     .copy-btn.copied { background: #1a3d1c; border-color: #142e16; color: #a8d8ac; }
     .copy-btn svg { width: 12px; height: 12px; }
@@ -287,7 +283,7 @@
       display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
       font-family: var(--mono); font-size: 11px; line-height: 1.5; color: #5c4a33;
     }
-    .face a { color: #2d5230; text-underline-offset: 2px; }
+    .face a { color: var(--forest-mid); text-underline-offset: 2px; }
     .face a:hover { color: #a83f16; }
 
     /* Phones: nav sits left so it never meets the theme toggle */
@@ -367,6 +363,7 @@
           </div>
           <div class="entry">
             <div class="place"><h3 class="label">Location</h3><div class="hand" id="place">Looking…</div></div>
+            <div class="hand weather" id="weather" hidden></div>
             <div class="map" id="map" hidden>
               <canvas id="map-canvas" role="img" aria-label="Hand-drawn map of the area around your estimated location"></canvas>
             </div>
@@ -374,8 +371,8 @@
             <p class="map-credit" id="map-credit" hidden>Map: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
           </div>
           <div class="page-foot">
-            <span>This site stores nothing</span>
-            <span><a href="https://www.ipify.org" target="_blank" rel="noopener">ipify</a>, <a href="https://www.geojs.io" target="_blank" rel="noopener">GeoJS</a></span>
+            <span>Nothing is stored</span>
+            <span><a href="https://www.ipify.org" target="_blank" rel="noopener">ipify</a>, <a href="https://www.geojs.io" target="_blank" rel="noopener">GeoJS</a>, <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></span>
           </div>
         </section>
 
@@ -481,13 +478,202 @@
     const noise   = n => ((Math.sin(n * 127.1 + 311.7) * 43758.5453) % 1 + 1) % 1; // repeatable 0..1
     const TAU = Math.PI * 2;
 
+    // ── Weather ───────────────────────────────────────────────
+    // Each part runs 0..1 and eases toward the current weather
+    const WEATHER = {
+      clear:  {},
+      partly: { cloud: 0.3 },
+      cloudy: { cloud: 0.85 },
+      rain:   { cloud: 1, rain: 1 },
+      storm:  { cloud: 1, rain: 1, storm: 1 },
+      snow:   { cloud: 1, snow: 1 },
+      fog:    { cloud: 0.9, fog: 1 },
+    };
+    const wx = { cloud: 0, rain: 0, storm: 0, snow: 0, fog: 0 };
+    let wxTarget = WEATHER.clear;
+    // Snow on the ground moves in steps, since it repaints the land
+    const snowy = () => Math.round(wx.snow * 12) / 12;
+    function stepWeather(dt) {
+      for (const k in wx) { const to = wxTarget[k] || 0, d = to - wx[k]; wx[k] += Math.sign(d) * Math.min(Math.abs(d), dt / 1.6); }
+    }
+    const SNOW_DAY = {
+      l1: [172,190,204], l1Shade: [140,162,182], l2: [186,204,212], l2Shade: [166,188,200], treeFar: [120,150,148], treeMid: [66,106,92], treeNear: [36,72,58],
+      ground: [236,241,245], groundLow: [212,224,233], trail: [222,222,220], trailEdge: [194,200,204], front: [150,172,182], rock: [150,152,152],
+    };
+    const SNOW_NIGHT = {
+      l1: [50,70,100], l1Shade: [40,58,86], l2: [52,74,100], l2Shade: [44,64,90], treeFar: [30,52,64], treeMid: [18,38,44], treeNear: [11,26,30],
+      ground: [84,104,132], groundLow: [62,82,110], trail: [92,104,122], trailEdge: [70,84,106], front: [30,44,62], rock: [62,70,80],
+    };
+    const GRAY_DAY = { skyTop: [132,146,160], skyMid: [162,174,184], skyHorizon: [196,202,204] };
+    const GRAY_NIGHT = { skyTop: [16,22,34], skyMid: [24,33,48], skyHorizon: [38,48,64] };
+
+    let heavy;
+    function makeHeavyClouds() {
+      const paint = (top, under, seed) => {
+        const w = 420, h = 150, layer = makeLayer(w, h), g = layer.g;
+        [[under, 0], [top, -16]].forEach(([fill, lift], n) => {
+          if (n) g.globalCompositeOperation = 'source-atop';
+          g.fillStyle = fill;
+          g.beginPath();
+          for (let k = 0; k < 9; k++) {
+            const u = (k + 0.5) / 9, r = 20 + 34 * Math.sin(u * Math.PI) * (0.65 + noise(seed + k) * 0.6), x = 34 + u * (w - 68);
+            g.moveTo(x + r, 126 - r + lift); g.arc(x, 126 - r + lift, r, 0, TAU);
+          }
+          g.rect(46, 100 + lift, w - 92, 26);
+          g.fill();
+        });
+        return layer;
+      };
+      heavy = {
+        day: [paint('rgb(206,213,219)', 'rgb(176,186,196)', 3), paint('rgb(190,199,207)', 'rgb(160,171,182)', 40)],
+        night: [paint('rgb(46,57,76)', 'rgb(34,44,61)', 3), paint('rgb(39,50,68)', 'rgb(29,38,54)', 40)],
+      };
+    }
+    function drawHeavyClouds(e, time) {
+      if (wx.cloud < 0.02) return;
+      const n = Math.max(7, Math.round(W / 150));
+      for (let i = 0; i < n; i++) {
+        const size = 0.7 + noise(i * 3.3) * 0.65, w = 420 * size, h = 150 * size, track = W + w * 2;
+        const x = ((i + noise(i * 7.1) * 0.7) / n * track + time * (5 + noise(i * 9.7) * 5)) % track - w * 1.4;
+        const y = -h * 0.45 + noise(i * 5.9) * G.ground * 0.24;
+        ctx.globalAlpha = wx.cloud * (1 - e) * 0.95; if (e < 1) ctx.drawImage(heavy.day[i % 2].c, x, y, w, h);
+        ctx.globalAlpha = wx.cloud * e * 0.95;       if (e > 0) ctx.drawImage(heavy.night[i % 2].c, x, y, w, h);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // A slow glow behind the peaks, never a strobe. Skipped when motion is reduced.
+    const STORM_EVERY = 11;
+    function flashAt(time) {
+      if (wx.storm < 0.5 || reduceMotion.matches) return 0;
+      const u = time % STORM_EVERY;
+      return u < 0.18 ? u / 0.18 : Math.max(0, 1 - (u - 0.18) / 1.3);
+    }
+    function drawLightning(time) {
+      const f = flashAt(time);
+      if (!f) return;
+      const n = Math.floor(time / STORM_EVERY), x = G.left + VW * (noise(n * 3) < 0.5 ? 0.08 + noise(n) * 0.2 : 0.72 + noise(n) * 0.2), top = G.ground * 0.16, len = G.ground * 0.46;
+      const glow = ctx.createRadialGradient(x, top, 0, x, top, W * 0.36);
+      glow.addColorStop(0, `rgba(226,232,255,${0.55 * f})`); glow.addColorStop(1, 'rgba(200,210,255,0)');
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, W, G.ground);
+      ctx.strokeStyle = `rgba(255,252,236,${0.95 * f})`; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      const bolt = (bx, by, l, width, seed) => {
+        ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(bx, by);
+        for (let k = 1; k <= 7; k++) ctx.lineTo(bx + (noise(seed + k * 1.7) - 0.45) * l * 0.20 + k * l * 0.012, by + l * k / 7);
+        ctx.stroke();
+      };
+      bolt(x, top, len, 2.4, n * 11); bolt(x + len * 0.03, top + len * 0.36, len * 0.34, 1.3, n * 17 + 5);
+    }
+
+    const PUDDLES = Array.from({ length: 9 }, (_, i) => ({ u: (i + 0.2 + noise(i * 4.3) * 0.6) / 9, v: 0.2 + noise(i * 6.7) * 0.6, r: 0.24 + noise(i * 2.9) * 0.34 }));
+    function drawPuddles(e, time) {
+      if (wx.rain < 0.02) return;
+      const span = G.trailBot - G.trailTop;
+      PUDDLES.forEach((p, i) => {
+        const x = p.u * W, y = G.trailTop + span * p.v, r = p.r * G.person;
+        const wet = wx.rain * (Math.abs(x - G.campX) < G.person * 2.6 ? 1 - e : 1); // the campsite stays drier
+        ctx.globalAlpha = wet * 0.75;
+        ctx.fillStyle = rgb(lerpColor([128,146,160], [44,58,80], e));
+        ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.17, 0, 0, TAU); ctx.ellipse(x + r * 0.55, y + r * 0.07, r * 0.6, r * 0.12, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(232,240,246,0.6)'; ctx.lineWidth = 1;
+        for (let k = 0; k < 2; k++) {
+          const u = (time * 0.9 + noise(i * 8 + k)) % 1;
+          ctx.globalAlpha = wet * (1 - u) * 0.8;
+          ctx.beginPath(); ctx.ellipse(x + (noise(i * 3 + k * 5 + Math.floor(time * 0.9 + noise(i * 8 + k))) - 0.5) * r, y, 2 + u * r * 0.4, (2 + u * r * 0.4) * 0.22, 0, 0, TAU); ctx.stroke();
+        }
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function drawFog(e, time, front) {
+      if (wx.fog < 0.02) return;
+      const c = lerpColor([222,228,228], [66,80,100], e), gy = G.ground;
+      if (!front) {
+        const v = ctx.createLinearGradient(0, gy * 0.30, 0, H);
+        v.addColorStop(0, rgba(c, 0)); v.addColorStop(0.45, rgba(c, 0.72 * wx.fog)); v.addColorStop(0.75, rgba(c, 0.55 * wx.fog)); v.addColorStop(1, rgba(c, 0.18 * wx.fog));
+        ctx.fillStyle = v; ctx.fillRect(0, gy * 0.30, W, H - gy * 0.30);
+      }
+      for (let i = 0; i < 5; i++) {
+        const w = W * (0.5 + noise(i * 3 + front * 9) * 0.35), h = H * (0.09 + noise(i * 5) * 0.06), track = W + w * 2;
+        const x = ((i / 5 + noise(i * 7) * 0.2) * track + time * (6 + i * 2.2)) % track - w, y = gy * (front ? 0.98 + noise(i * 11) * 0.18 : 0.55 + noise(i * 11) * 0.4);
+        ctx.save(); ctx.translate(x, y); ctx.scale(1, h / w);
+        const b = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.6);
+        b.addColorStop(0, rgba(c, (front ? 0.34 : 0.55) * wx.fog)); b.addColorStop(1, rgba(c, 0));
+        ctx.fillStyle = b; ctx.fillRect(-w * 0.6, -w * 0.6, w * 1.2, w * 1.2); ctx.restore();
+      }
+    }
+
+    function drawRain(e, time) {
+      if (wx.rain < 0.02) return;
+      const slant = wx.storm * 0.16 + 0.10, count = W * H / 3800;
+      ctx.save();
+      if (e > 0.6 && wx.storm < 0.5) { // dry under the tarp
+        const s = G.person, x = G.campX, y = G.fireY + 0.08 * s;
+        ctx.beginPath(); ctx.rect(0, 0, W, H);
+        ctx.moveTo(x - 1.50*s, y - 1.04*s); ctx.lineTo(x, y - 1.13*s); ctx.lineTo(x + 1.44*s, y - 1.04*s); ctx.lineTo(x + 1.40*s, y + 0.16*s); ctx.lineTo(x - 1.46*s, y + 0.16*s); ctx.closePath();
+        ctx.clip('evenodd');
+      }
+      [[0.45, 11, 620, 0.9, 0.30], [0.35, 20, 900, 1.2, 0.38], [0.2, 32, 1250, 1.6, 0.42]].forEach(([share, len, speed, width, alpha], layer) => {
+        ctx.strokeStyle = rgba(lerpColor([234,242,248], [150,176,206], e), alpha * wx.rain); ctx.lineWidth = width; ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0, n = count * share; i < n; i++) {
+          const fall = noise(i * 1.31 + layer * 50) * (H + 60) + time * speed * (0.9 + noise(i * 2.7) * 0.2), lap = Math.floor(fall / (H + 60)), y = fall % (H + 60) - 40;
+          const x = noise(i * 3.7 + lap * 1.9 + layer * 9) * (W + H * slant) - y * slant;
+          ctx.moveTo(x, y); ctx.lineTo(x - len * slant, y + len);
+        }
+        ctx.stroke();
+      });
+      ctx.strokeStyle = rgba(lerpColor([246,250,252], [150,176,206], e), 0.6 * wx.rain); ctx.lineWidth = 1; // splashes
+      ctx.beginPath();
+      for (let i = 0; i < W / 16; i++) {
+        const t = time * 2.4 + noise(i * 5.1), n = Math.floor(t), u = t - n, x = noise(i * 7.3 + n * 1.7) * W, y = G.trailTop + noise(i * 3.1 + n * 2.3) * (G.trailBot - G.trailTop);
+        if (u > 0.5) continue;
+        const s = 1.5 + u * 7;
+        ctx.moveTo(x - s * 0.5, y - 1 - Math.sin(u * TAU) * 3); ctx.lineTo(x - s, y - Math.sin(u * TAU) * 5); ctx.moveTo(x + s * 0.5, y - 1 - Math.sin(u * TAU) * 3); ctx.lineTo(x + s, y - Math.sin(u * TAU) * 5);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSnowfall(e, time) {
+      if (wx.snow < 0.02) return;
+      const count = W * H / 4600;
+      [[0.5, 1.1, 26, 0.65], [0.33, 1.9, 42, 0.85], [0.17, 3.0, 64, 0.95]].forEach(([share, r, speed, alpha], layer) => {
+        ctx.fillStyle = rgba(lerpColor([255,255,255], [214,226,242], e), alpha * wx.snow);
+        ctx.beginPath();
+        for (let i = 0, n = count * share; i < n; i++) {
+          const pace = speed * (0.8 + noise(i * 2.7) * 0.4), y = (noise(i * 1.31 + layer * 50) * (H + 20) + time * pace) % (H + 20) - 10;
+          const x = (noise(i * 3.7 + layer * 9) * W + time * 9 + Math.sin(time * (0.5 + noise(i) * 0.6) + i) * (8 + r * 6)) % W, size = r * (0.75 + noise(i * 5.3) * 0.5);
+          ctx.moveTo(x + size, y); ctx.arc(x, y, size, 0, TAU);
+        }
+        ctx.fill();
+      });
+    }
+
+    // Tarp strung over the campfire when it rains
+    function drawTarp(g, x, y, s) {
+      const up = wx.rain * (1 - wx.storm);
+      if (up < 0.02) return;
+      g.save(); g.globalAlpha *= up; g.lineCap = 'round';
+      limb(g, x - 1.42*s, y + 0.04*s, x - 1.36*s, y - 1.10*s, 0.030*s, '#5a4230'); limb(g, x + 1.36*s, y + 0.04*s, x + 1.30*s, y - 1.10*s, 0.030*s, '#5a4230');
+      const lit = g.createLinearGradient(0, y - 1.42*s, 0, y - 1.0*s);
+      lit.addColorStop(0, '#5b6b3c'); lit.addColorStop(1, '#a8803f');
+      g.fillStyle = lit;
+      g.beginPath(); g.moveTo(x - 1.52*s, y - 1.04*s); g.quadraticCurveTo(x - 0.7*s, y - 1.28*s, x - 0.04*s, y - 1.42*s); g.quadraticCurveTo(x + 0.7*s, y - 1.28*s, x + 1.46*s, y - 1.04*s);
+      g.quadraticCurveTo(x + 0.75*s, y - 1.10*s, x, y - 1.13*s); g.quadraticCurveTo(x - 0.75*s, y - 1.10*s, x - 1.52*s, y - 1.04*s); g.fill();
+      g.strokeStyle = 'rgba(40,46,24,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 0.04*s, y - 1.42*s); g.lineTo(x, y - 1.13*s); g.stroke();
+      g.restore();
+    }
+
     // Scene color at e, warmed a little while the sun is setting
     function tone(key, e) {
-      return lerpColor(lerpColor(DAY[key], NIGHT[key], e), [214,104,58], Math.sin(Math.PI * e) * 0.20);
+      let day = DAY[key], night = NIGHT[key];
+      if (SNOW_DAY[key]) { day = lerpColor(day, SNOW_DAY[key], snowy()); night = lerpColor(night, SNOW_NIGHT[key], snowy()); }
+      if (GRAY_DAY[key]) { day = lerpColor(day, GRAY_DAY[key], wx.cloud); night = lerpColor(night, GRAY_NIGHT[key], wx.cloud); }
+      return lerpColor(lerpColor(day, night, e), [214,104,58], Math.sin(Math.PI * e) * 0.20 * (1 - wx.cloud * 0.7));
     }
 
     // ── Moon phase ────────────────────────────────────────────
-    // 0 = new, 0.5 = full. Counted from the new moon of Jan 6, 2000, 18:14 UTC.
     // Position in the lunar cycle: 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter.
     // The moon speeds up and slows down along its orbit, so the average cycle alone can be
     // off by more than half a day. These are the main correction terms from Meeus,
@@ -517,7 +703,7 @@
       return { c, g, w, h };
     }
 
-    let backdrop, frontdrop, actors, camp, moonSprite, clouds, backdropE;
+    let backdrop, frontdrop, actors, camp, moonSprite, clouds, backdropKey;
 
     function resizeScene() {
       VW = window.innerWidth;
@@ -544,9 +730,10 @@
       actors     = makeLayer(W, H - G.actorTop);
       camp       = makeLayer(G.person * 7, G.person * 2.4);
       drawCampProps(camp);
+      makeHeavyClouds();
       moonSprite = makeMoon();
       clouds     = makeClouds();
-      backdropE  = -1;
+      backdropKey = '';
     }
 
     // ── Terrain ───────────────────────────────────────────────
@@ -624,7 +811,7 @@
         g.fill();
 
         // Snow settles to one height, with a few soft tongues running down the gullies
-        const depth = gy * (0.56 - p[1]) * 0.40 + 8, step = depth * 0.36;
+        const depth = (gy * (0.56 - p[1]) * 0.40 + 8) * (1 + snowy() * 1.1), step = depth * 0.36;
         const edge = [];
         for (let k = 0, sx = lx; sx < rx; k++) {
           const long = k % 2 ? 0.55 + noise(i*13 + k*3.1) * 0.75 : noise(i*17 + k*2.3) * 0.22;
@@ -703,7 +890,7 @@
     function drawForest(g, e) {
       const lift = lerp(0.13, 0.05, e);
       const row = (key, step, seed, baseOff, height, litAmt) => {
-        const c = tone(key, e), color = rgb(c), lit = litAmt ? rgb(lerpColor(c, tone('ground', e), litAmt)) : null;
+        const c = tone(key, e), color = rgb(c), dust = snowy() * 0.72, lit = litAmt || dust ? rgb(lerpColor(c, tone('ground', e), Math.max(litAmt, dust))) : null;
         const n = Math.ceil(W / step) + 2;
         for (let i = -1; i < n; i++) {
           const x = (i + (noise(seed + i) - 0.5) * 0.8) * step;
@@ -760,7 +947,7 @@
       const petals = [[246,238,214],[238,190,74],[214,120,96]];
       for (let i = 0; i < W / 26; i++) {
         const x = noise(i*6.1 + 9) * W, y = ground + 10 + noise(i*8.3) * (trailTop - ground - 16);
-        g.fillStyle = rgba(lerpColor(petals[i % 3], blade, e * 0.85), 0.9);
+        g.fillStyle = rgba(lerpColor(petals[i % 3], blade, e * 0.85), 0.9 * (1 - snowy()));
         g.beginPath(); g.arc(x, y, 1.5, 0, TAU); g.fill();
       }
       for (let i = 0; i < W / 170; i++) {
@@ -809,12 +996,12 @@
       }
     }
 
-    function drawBackdrop(e) {
+    function drawBackdrop(e, key) {
       const { g } = backdrop;
       g.clearRect(0, 0, W, H);
       drawMountains(g, e); drawForest(g, e); drawGround(g, e);
       drawFront(frontdrop, e);
-      backdropE = e;
+      backdropKey = key;
     }
 
     // ── Clouds ────────────────────────────────────────────────
@@ -851,8 +1038,8 @@
     function drawClouds(e, time) {
       clouds.forEach(c => {
         const track = W + c.w * 2, x = ((c.x * track + time * c.speed) % track) - c.w * 1.5, y = c.y * G.ground;
-        ctx.globalAlpha = 0.9 * (1 - e);  if (e < 1) ctx.drawImage(c.day.c, x, y, c.w, c.h);
-        ctx.globalAlpha = 0.45 * e;       if (e > 0) ctx.drawImage(c.night.c, x, y, c.w, c.h);
+        ctx.globalAlpha = 0.9 * (1 - e) * (1 - wx.cloud);  if (e < 1) ctx.drawImage(c.day.c, x, y, c.w, c.h);
+        ctx.globalAlpha = 0.45 * e * (1 - wx.cloud);       if (e > 0) ctx.drawImage(c.night.c, x, y, c.w, c.h);
       });
       ctx.globalAlpha = 1;
     }
@@ -943,6 +1130,9 @@
 
     // Side view, facing right, feet on y. s is the person's height in px.
     function drawHiker(g, p, x, y, s) {
+      const wet = wx.rain > 0.5, cold = wx.snow > 0.5;
+      if (cold) p = { ...p, shorts: false, hat: 'beanie' };
+      if (wet) p = { ...p, hat: '', shirt: p.pack };
       const THIGH = 0.245 * s, SHIN = 0.235 * s, stride = p.kid ? 0.50 : 0.42;
       const leg = ph => { // thigh swings, the knee bends while the leg travels forward
         const a = Math.sin(ph) * stride + 0.04, k = 0.10 + 0.85 * Math.pow(Math.max(0, Math.cos(ph)), 1.4);
@@ -1012,6 +1202,19 @@
         if (p.hat === 'cap')  { g.beginPath(); g.roundRect(headX + headR * 0.5, headY - headR * 0.42, headR * 1.15, headR * 0.22, headR * 0.1); g.fill(); }
         if (p.hat === 'brim') { g.beginPath(); g.ellipse(headX, headY - headR * 0.27, headR * 1.75, headR * 0.20, 0.04, 0, TAU); g.fill(); }
         if (p.hat === 'beanie') { g.beginPath(); g.arc(headX - headR * 0.1, headY - headR * 1.32, headR * 0.27, 0, TAU); g.fill(); }
+      }
+      if (cold) { // scarf
+        limb(g, shX - 0.045*s, shY - 0.012*s, shX + 0.045*s, shY - 0.004*s, 0.045*s, p.pack);
+        limb(g, shX - 0.05*s, shY, shX - 0.13*s, shY + 0.05*s + Math.sin(p.phase * 2) * 0.012*s, 0.034*s, shade(p.pack, 0.82));
+      }
+      if (wet) { // poncho over the pack, hood up
+        const back = p.hasPack ? 0.25 : 0.12, sway = Math.sin(p.phase * 2) * 0.012 * s;
+        g.fillStyle = p.pack;
+        g.beginPath(); g.moveTo(shX + 0.01*s, shY - 0.06*s); g.quadraticCurveTo(shX - back*s, shY - 0.05*s, shX - (back + 0.03)*s, shY + 0.16*s); g.lineTo(x - (back + 0.02)*s + sway, hipY + 0.07*s);
+        g.quadraticCurveTo(x - 0.05*s, hipY + 0.10*s, x + 0.12*s + sway, hipY + 0.06*s); g.quadraticCurveTo(shX + 0.11*s, shY + 0.12*s, shX + 0.05*s, shY - 0.02*s); g.closePath(); g.fill();
+        g.strokeStyle = shade(p.pack, 0.78); g.lineWidth = 0.012*s; g.beginPath(); g.moveTo(shX - 0.03*s, shY + 0.02*s); g.quadraticCurveTo(x - 0.06*s, hipY - 0.1*s, x - 0.07*s + sway, hipY + 0.07*s); g.stroke();
+        g.fillStyle = shade(p.pack, 0.9);
+        g.beginPath(); g.arc(headX - headR * 0.12, headY - headR * 0.06, headR * 1.24, Math.PI * 0.55, Math.PI * 1.80); g.quadraticCurveTo(headX + headR * 0.15, headY + headR * 0.1, headX + headR * 0.28, headY + headR * 1.2); g.closePath(); g.fill();
       }
       return drawArm(p.phase + Math.PI, 1, p.pole);
     }
@@ -1116,6 +1319,8 @@
 
     // Seated on a log, facing the fire. dir is 1 when the fire is to the right.
     function drawCamper(g, c, x, y, s, time) {
+      const wet = wx.rain > 0.5;
+      if (wet) c = { ...c, stick: false };
       const sway = Math.sin(time * 0.9 + c.seed) * 0.012 * s;
       g.save();
       g.translate(x, y); g.scale(c.dir, 1);
@@ -1145,6 +1350,13 @@
       face.addColorStop(0, shade(c.skin, 0.55)); face.addColorStop(1, '#ffc07c');
       g.fillStyle = face;
       g.beginPath(); g.arc(head[0], head[1], 0.070*s, 0, TAU); g.arc(head[0] + 0.067*s, head[1] + 0.01*s, 0.012*s, 0, TAU); g.fill();
+      if (wet) { // rain hood
+        const r = 0.070*s;
+        g.fillStyle = shade(c.shirt, 0.86);
+        g.beginPath(); g.arc(head[0] - r * 0.14, head[1] - r * 0.08, r * 1.28, Math.PI * 0.55, Math.PI * 1.80); g.quadraticCurveTo(head[0] + r * 0.15, head[1] + r * 0.1, head[0] + r * 0.25, head[1] + r * 1.3); g.closePath(); g.fill();
+        g.restore();
+        return;
+      }
       g.fillStyle = shade(c.hat, 0.8);
       g.beginPath(); g.arc(head[0] - 0.004*s, head[1] - 0.012*s, 0.075*s, Math.PI * 0.92, Math.PI * 1.95); g.closePath(); g.fill();
       g.beginPath(); g.arc(head[0] - 0.012*s, head[1] - 0.095*s, 0.02*s, 0, TAU); g.fill();
@@ -1157,7 +1369,7 @@
     ];
     const EMBERS = Array.from({ length: 16 }, (_, i) => ({ off: noise(i*3), life: 2.2 + noise(i*5) * 2.4, dx: noise(i*7) - 0.5, wob: noise(i*9) * TAU }));
 
-    function drawFire(g, x, y, s, time) {
+    function drawFire(g, x, y, s, time, heat = 1) {
       for (let i = 0; i < 7; i++) { // stone ring, back half
         const a = Math.PI + i / 6 * Math.PI;
         g.fillStyle = i % 2 ? '#5b5450' : '#6b625b';
@@ -1167,6 +1379,8 @@
       limb(g, x - 0.16*s, y + 0.01*s, x + 0.10*s, y - 0.11*s, 0.055*s, '#3b2418');
       limb(g, x + 0.16*s, y + 0.01*s, x - 0.10*s, y - 0.11*s, 0.055*s, '#4a2d1c');
       const flame = (w, h, color, seed) => {
+        if (heat < 0.05) return;
+        w *= Math.sqrt(heat); h *= heat;
         const lick = Math.sin(time * 7 + seed) * 0.5 + Math.sin(time * 11.3 + seed * 2.1) * 0.35;
         const tip = y - 0.03*s - h * (0.9 + 0.14 * Math.sin(time * 5.1 + seed * 3)), bend = lick * w * 0.45;
         g.fillStyle = color;
@@ -1183,11 +1397,76 @@
         g.fillStyle = i % 2 ? '#8b7263' : '#756258';
         g.beginPath(); g.ellipse(x + Math.cos(a) * 0.23*s, y + Math.sin(a) * 0.055*s, 0.052*s, 0.038*s, 0, 0, TAU); g.fill();
       }
-      EMBERS.forEach(b => {
+      if (heat < 0.6) for (let i = 0; i < 9; i++) { // a little smoke once it's out
+        const u = (time * 0.12 + i / 9) % 1;
+        g.fillStyle = `rgba(170,182,196,${Math.sin(u * Math.PI) * 0.07 * (1 - heat)})`;
+        g.beginPath(); g.arc(x + Math.sin(u * 5 + i) * 0.07*s + u * 0.22*s, y - 0.08*s - u * 0.8*s, (0.05 + u * 0.13) * s, 0, TAU); g.fill();
+      }
+      if (heat > 0.3) EMBERS.forEach(b => {
         const u = ((time / b.life + b.off) % 1);
         g.fillStyle = `rgba(255,${Math.round(190 - u * 90)},90,${(1 - u) * 0.9})`;
         g.beginPath(); g.arc(x + b.dx * 0.25*s + Math.sin(u * 7 + b.wob) * 0.10*s * u, y - 0.30*s - u * 1.05*s, 0.013*s * (1.2 - u * 0.6), 0, TAU); g.fill();
       });
+    }
+
+    // Bad weather: the dog watches from the right-hand tent, and in a storm everyone turns in
+    function drawTentShelter(g, x, y, s, time) {
+      if (wx.storm > 0.02) {
+        [[-1.95, -0.14, 1, 1, '#c4552d', 2], [2.0, -0.17, -1, 0.92, '#3b7f86', 1]].forEach(([tx, ty, dir, size, color, people]) => {
+          g.save(); g.globalAlpha *= wx.storm;
+          g.translate(x + tx * s, y + ty * s); g.scale(dir * size, size);
+          g.beginPath(); g.moveTo(0.05*s, -0.98*s); g.quadraticCurveTo(-0.35*s, -0.90*s, -0.72*s, -0.84*s); g.quadraticCurveTo(-0.92*s, -0.35*s, -1.12*s, 0); g.lineTo(-0.36*s, 0.03*s); g.quadraticCurveTo(-0.12*s, -0.42*s, 0.05*s, -0.98*s); g.closePath();
+          g.save(); g.clip();
+          const sway = 0.94 + 0.06 * Math.sin(time * 2.1 + tx); // lantern light through the canvas
+          const glow = g.createRadialGradient(-0.52*s, -0.30*s, 0, -0.52*s, -0.30*s, 0.80*s);
+          glow.addColorStop(0, `rgba(255,206,126,${0.86 * sway})`); glow.addColorStop(0.55, `rgba(232,142,64,${0.52 * sway})`); glow.addColorStop(1, 'rgba(180,80,40,0.05)');
+          g.fillStyle = glow; g.fillRect(-1.2*s, -1.0*s, 1.4*s, 1.1*s);
+          // Shadows of the people inside, sitting with their mugs
+          (people === 2 ? [[-0.84, 1], [-0.33, -1]] : [[-0.74, 1]]).forEach(([px, face], i) => {
+            const ink = people === 2 ? '#7a3f22' : '#5b4a2c', bob = Math.sin(time * 0.8 + i * 2) * 0.006 * s;
+            g.save(); g.translate(px * s, 0.02 * s); g.scale(face * 0.92, 0.92);
+            limb(g, 0, -0.08*s, 0.17*s, -0.17*s, 0.085*s, ink); limb(g, 0.17*s, -0.17*s, 0.21*s, 0, 0.065*s, ink); // knees up
+            limb(g, 0.01*s, -0.10*s, 0.035*s + bob, -0.30*s, 0.135*s, ink); // back
+            limb(g, 0.045*s + bob, -0.31*s, 0.13*s, -0.22*s, 0.050*s, ink); limb(g, 0.13*s, -0.22*s, 0.19*s, -0.285*s, 0.042*s, ink); // arm
+            g.fillStyle = ink; g.fillRect(0.175*s, -0.335*s, 0.05*s, 0.06*s); // mug
+            g.beginPath(); g.arc(0.060*s + bob, -0.435*s, 0.070*s, 0, TAU); g.arc(0.050*s + bob, -0.520*s, 0.022*s, 0, TAU); g.fill(); // head and hat
+            g.restore();
+          });
+          g.restore();
+          if (dir > 0) { // left tent zipped shut
+            g.fillStyle = shade(color, 1.0);
+            g.beginPath(); g.moveTo(0.06*s, -0.72*s); g.quadraticCurveTo(-0.03*s, -0.32*s, -0.19*s, 0.03*s); g.lineTo(0.38*s, 0.03*s); g.quadraticCurveTo(0.18*s, -0.30*s, 0.06*s, -0.72*s); g.fill();
+            const seam = g.createRadialGradient(0.07*s, -0.15*s, 0, 0.07*s, -0.15*s, 0.42*s);
+            seam.addColorStop(0, 'rgba(255,200,120,0.6)'); seam.addColorStop(1, 'rgba(255,170,90,0)');
+            g.fillStyle = seam; g.fill();
+            g.strokeStyle = 'rgba(90,34,18,0.7)'; g.lineWidth = 0.014*s; g.beginPath(); g.moveTo(0.06*s, -0.72*s); g.quadraticCurveTo(0.09*s, -0.3*s, 0.10*s, 0.03*s); g.stroke();
+          }
+          g.restore();
+        });
+      }
+      if (wx.rain > 0.02) drawTentDog(g, x + 1.915 * s, y - 0.145 * s, s * 1.15, time);
+    }
+
+    // Head and paws poking out of the doorway
+    function drawTentDog(g, x, y, s, time) {
+      const coat = '#b5773a', blink = time % 5.3 < 0.16, tilt = Math.sin(time * 0.35) > 0.72 ? 0.16 : 0;
+      g.save(); g.globalAlpha *= wx.rain;
+      g.translate(x, y); g.lineCap = 'round';
+      g.fillStyle = shade(coat, 0.55); g.beginPath(); g.ellipse(0, -0.075*s, 0.125*s, 0.095*s, 0, 0, TAU); g.fill(); // chest in the shade
+      [-1, 1].forEach(d => { limb(g, d * 0.062*s, -0.03*s, d * 0.070*s, 0.012*s, 0.056*s, '#d9974f'); });
+      g.translate(0, -0.135*s); g.rotate(tilt);
+      g.fillStyle = '#d3934c'; g.beginPath(); g.ellipse(0, 0, 0.098*s, 0.090*s, 0, 0, TAU); g.fill();
+      g.fillStyle = shade(coat, 0.62); // floppy ears
+      [-1, 1].forEach(d => { g.beginPath(); g.moveTo(d * 0.045*s, -0.082*s); g.quadraticCurveTo(d * 0.135*s, -0.090*s, d * 0.128*s, 0.030*s); g.quadraticCurveTo(d * 0.105*s, 0.062*s, d * 0.084*s, 0.012*s); g.closePath(); g.fill(); });
+      g.fillStyle = '#f0c890'; g.beginPath(); g.ellipse(0, 0.034*s, 0.052*s, 0.042*s, 0, 0, TAU); g.fill();
+      g.fillStyle = '#1b1614'; g.beginPath(); g.ellipse(0, 0.014*s, 0.020*s, 0.014*s, 0, 0, TAU); g.fill();
+      g.strokeStyle = '#4a2d18'; g.lineWidth = 0.009*s; g.beginPath(); g.moveTo(0, 0.026*s); g.lineTo(0, 0.044*s); g.moveTo(-0.020*s, 0.046*s); g.quadraticCurveTo(-0.008*s, 0.056*s, 0, 0.044*s); g.quadraticCurveTo(0.008*s, 0.056*s, 0.020*s, 0.046*s); g.stroke();
+      [-1, 1].forEach(d => {
+        if (blink) { g.beginPath(); g.moveTo(d * 0.028*s, -0.020*s); g.lineTo(d * 0.050*s, -0.020*s); g.stroke(); return; }
+        g.fillStyle = '#1b1614'; g.beginPath(); g.arc(d * 0.038*s, -0.020*s, 0.013*s, 0, TAU); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(d * 0.038*s + 0.004*s, -0.025*s, 0.004*s, 0, TAU); g.fill();
+      });
+      g.restore();
     }
 
     // Dozing with its chin on its paws, nose toward the fire
@@ -1209,6 +1488,12 @@
       g.bezierCurveTo(0.05*s, -0.16*s - breath, 0.10*s, -0.21*s, 0.18*s, -0.17*s);
       g.bezierCurveTo(0.24*s, -0.13*s, 0.20*s, -0.03*s, 0.17*s, -0.01*s);
       g.closePath(); g.fill();
+      if (wx.snow > 0.02) { // a blanket for snowy nights
+        g.save(); g.globalAlpha *= wx.snow; g.clip();
+        g.fillStyle = '#9c3f34'; g.fillRect(-0.27*s, -0.25*s, 0.34*s, 0.21*s);
+        g.fillStyle = '#e2c98f'; g.fillRect(-0.21*s, -0.25*s, 0.022*s, 0.21*s); g.fillRect(-0.10*s, -0.25*s, 0.022*s, 0.21*s); g.fillRect(0.01*s, -0.25*s, 0.022*s, 0.21*s);
+        g.restore();
+      }
       g.strokeStyle = shade(coat, 0.45); g.lineWidth = 0.012*s; // curve of the hind leg
       g.beginPath(); g.arc(-0.17*s, -0.065*s, 0.085*s, -2.2, 0.75); g.stroke();
       limb(g, -0.17*s, -0.022*s, -0.05*s, -0.020*s, 0.040*s, shade(coat, 0.62));
@@ -1225,7 +1510,7 @@
 
     function drawCamp(g, time) {
       const s = G.person, x = G.campX, y = G.fireY - G.actorTop;
-      const flick = 0.86 + 0.08 * Math.sin(time * 6.3) + 0.06 * Math.sin(time * 14.7 + 1);
+      const heat = 1 - wx.storm, flick = (0.86 + 0.08 * Math.sin(time * 6.3) + 0.06 * Math.sin(time * 14.7 + 1)) * heat;
       g.save(); // pool of light on the ground
       g.translate(x, y); g.scale(1, 0.26);
       const pool = g.createRadialGradient(0, 0, 0, 0, 0, s * 3.1);
@@ -1233,9 +1518,24 @@
       g.fillStyle = pool; g.fillRect(-s * 3.1, -s * 3.1, s * 6.2, s * 6.2);
       g.restore();
       g.drawImage(camp.c, x - camp.w / 2, y - camp.h * 0.72, camp.w, camp.h);
-      CAMPERS.forEach(c => drawCamper(g, c, x + c.x * s, y + 0.08 * s, s, time));
-      drawFire(g, x, y + 0.08 * s, s, time);
-      drawCampDog(g, x + 0.70 * s, y + 0.27 * s, s * 1.12, time);
+      if (wx.snow > 0.02) { // snow on the tents and logs
+        g.save(); g.globalAlpha = wx.snow; g.lineCap = 'round'; g.strokeStyle = '#c3d2e4';
+        [[-1.95, -0.14, 1, 1], [2.0, -0.17, -1, 0.92]].forEach(([tx, ty, dir, size]) => {
+          g.save(); g.translate(x + tx * s, y + ty * s); g.scale(dir * size, size);
+          g.fillStyle = '#b4c6dc';
+          g.beginPath(); g.moveTo(0.07*s, -1.02*s); g.quadraticCurveTo(-0.35*s, -0.95*s, -0.75*s, -0.88*s); g.quadraticCurveTo(-0.86*s, -0.66*s, -0.90*s, -0.50*s);
+          g.quadraticCurveTo(-0.78*s, -0.42*s, -0.70*s, -0.56*s); g.quadraticCurveTo(-0.55*s, -0.42*s, -0.45*s, -0.60*s); g.quadraticCurveTo(-0.30*s, -0.52*s, -0.22*s, -0.70*s); g.quadraticCurveTo(-0.08*s, -0.66*s, 0.02*s, -0.86*s); g.closePath(); g.fill();
+          g.restore();
+        });
+        limb(g, x - 1.46*s, y - 0.06*s, x - 0.60*s, y - 0.06*s, 0.05*s, '#c3d2e4'); limb(g, x + 0.66*s, y - 0.06*s, x + 1.18*s, y - 0.06*s, 0.05*s, '#c3d2e4');
+        g.restore();
+      }
+      drawTentShelter(g, x, y, s, time);
+      const fade = (alpha, draw) => { if (alpha > 0.02) { g.save(); g.globalAlpha *= alpha; draw(); g.restore(); } };
+      fade(heat, () => CAMPERS.forEach(c => drawCamper(g, c, x + c.x * s, y + 0.08 * s, s, time)));
+      drawFire(g, x, y + 0.08 * s, s, time, heat);
+      fade(1 - wx.rain, () => drawCampDog(g, x + 0.70 * s, y + 0.27 * s, s * 1.12, time));
+      drawTarp(g, x, y + 0.08 * s, s);
       g.save(); // warm air around the fire
       g.globalCompositeOperation = 'lighter';
       const air = g.createRadialGradient(x, y - 0.2*s, 0, x, y - 0.2*s, s * 1.9);
@@ -1294,12 +1594,19 @@
         ctx.globalAlpha = 1;
       }
 
+      if (wx.cloud > 0.02) { // overcast hides the sun, moon and stars
+        ctx.globalAlpha = Math.min(1, wx.cloud * 1.05); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+      }
       drawClouds(e, time);
+      drawHeavyClouds(e, time);
+      drawLightning(time);
       // The land is costly to paint, so while the light changes it moves in 40 small steps
-      const landE = Math.round(e * 40) / 40;
-      if (backdropE !== landE) drawBackdrop(landE);
+      const landE = Math.round(e * 40) / 40, key = landE + ':' + snowy();
+      if (backdropKey !== key) drawBackdrop(landE, key);
       ctx.drawImage(backdrop.c, 0, 0, W, H);
 
+      drawFog(e, time, 0);
+      drawPuddles(e, time);
       // Hikers and camp each fade as one picture, so limbs never show through
       const cast = (alpha, draw) => {
         if (alpha <= 0) return;
@@ -1312,6 +1619,11 @@
       cast(1 - smooth(0.12, 0.45, e), drawHikers);
       cast(smooth(0.52, 0.88, e), g => drawCamp(g, time));
       ctx.drawImage(frontdrop.c, 0, H - frontdrop.h, W, frontdrop.h);
+      const gloom = (wx.rain * 0.16 + wx.storm * 0.14) * (1 - e * 0.5);
+      if (gloom > 0.01) { ctx.fillStyle = `rgba(34,48,68,${gloom})`; ctx.fillRect(0, 0, W, H); }
+      drawFog(e, time, 1);
+      drawRain(e, time);
+      drawSnowfall(e, time);
     }
 
     // ── Animation loop: one loop, about 30 frames a second ────
@@ -1330,6 +1642,7 @@
         animTime = Math.min(ANIM_DUR, animTime + dt);
         sceneT = lerp(fromT, targetT, easeInOut(animTime / ANIM_DUR));
       }
+      stepWeather(dt);
       if (sceneT < 0.5) stepHikers(dt);
       drawNow();
     }
@@ -1337,7 +1650,11 @@
       const run = !document.hidden && !reduceMotion.matches;
       if (run && !rafId) { lastFrame = performance.now(); rafId = requestAnimationFrame(tick); }
       if (!run && rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      if (reduceMotion.matches) { sceneT = targetT; animTime = ANIM_DUR; drawNow(); }
+      if (reduceMotion.matches) { sceneT = targetT; animTime = ANIM_DUR; stepWeather(Infinity); drawNow(); }
+    }
+    function setWeather(scene) {
+      wxTarget = WEATHER[scene];
+      if (reduceMotion.matches) { stepWeather(Infinity); drawNow(); }
     }
     function setSceneTarget(t, animate) {
       if (animate && t === targetT) return;
@@ -1417,7 +1734,7 @@
       return (await r.json()).ip;
     }
 
-    async function fetchIPs() {
+    function fetchIPs() {
       const failed = 'Unable to fetch — try refreshing';
       getIP('https://api.ipify.org?format=json')
         .then(ip => setIP('ip-v4', 'btn-v4', 'label-v4', ip, false))
@@ -1675,6 +1992,43 @@
       if (mapPlace && canvas.clientWidth && canvas.clientWidth !== mapWidth) drawMap(...mapPlace);
     });
 
+    // ── Live weather ──────────────────────────────────────────
+    // Open-Meteo reports WMO weather codes. Each row: highest code, scene, label.
+    const WMO = [
+      [1, 'clear', 'Clear'], [2, 'partly', 'Partly cloudy'], [3, 'cloudy', 'Cloudy'], [48, 'fog', 'Fog'], [57, 'rain', 'Drizzle'],
+      [67, 'rain', 'Rain'], [77, 'snow', 'Snow'], [82, 'rain', 'Showers'], [86, 'snow', 'Snow showers'], [99, 'storm', 'Thunderstorm'],
+    ];
+    const FAHRENHEIT = ['US', 'BS', 'BZ', 'FM', 'KY', 'LR', 'MH', 'PW'];
+
+    async function fetchWeather(lat, lon, country) {
+      const unit = FAHRENHEIT.includes(country) ? 'fahrenheit' : 'celsius';
+      try {
+        // One decimal place is about 7 miles: close enough for weather, and no more than it needs
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(1)}&longitude=${lon.toFixed(1)}&current=weather_code,temperature_2m&temperature_unit=${unit}`);
+        if (!r.ok) throw new Error(r.status);
+        const { weather_code: code, temperature_2m: degrees } = (await r.json()).current;
+        if (!Number.isFinite(code) || !Number.isFinite(degrees)) throw new Error('No reading');
+        const [, scene, name] = WMO.find(([highest]) => code <= highest);
+        const line = document.getElementById('weather');
+        line.textContent = `${name}, ${Math.round(degrees)}°${unit === 'celsius' ? 'C' : 'F'}`;
+        line.hidden = false;
+        setWeather(scene);
+      } catch { /* keep the scene as it is */ }
+    }
+    // Checks every 20 minutes, and right away when an old tab comes back into view
+    function followWeather(lat, lon, country) {
+      const EVERY = 20 * 60 * 1000;
+      let checked = 0;
+      const check = () => {
+        if (document.hidden || Date.now() - checked < EVERY) return;
+        checked = Date.now();
+        fetchWeather(lat, lon, country);
+      };
+      check();
+      setInterval(check, 60 * 1000);
+      document.addEventListener('visibilitychange', check);
+    }
+
     async function fetchLocation() {
       const place = document.getElementById('place'), note = document.getElementById('map-note');
       try {
@@ -1684,7 +2038,9 @@
         const lat = parseFloat(d.latitude), lon = parseFloat(d.longitude), km = Number(d.accuracy);
         const names = [d.city, d.region, d.city && d.region ? '' : d.country].filter(Boolean);
         place.textContent = names.join(', ') || 'Unknown';
-        if (!(km > 0) || !Number.isFinite(lat) || !Number.isFinite(lon)) { note.textContent = 'Estimated from your IP address.'; return; }
+        const placed = Number.isFinite(lat) && Number.isFinite(lon);
+        if (placed) followWeather(lat, lon, d.country_code);
+        if (!placed || !(km > 0)) { note.textContent = 'Estimated from your IP address.'; return; }
         const miles = Math.max(1, Math.round(km / KM_PER_MILE));
         note.textContent = `Within about ${miles.toLocaleString()} ${miles === 1 ? 'mile' : 'miles'}, estimated from your IP address.`;
         drawMap(lat, lon, km);
