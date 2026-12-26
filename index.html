@@ -870,18 +870,21 @@
       }, o);
     }
 
-    function newGroup(x) {
+    const COATS = ['#b5773a', '#3a302a', '#e2d3b4', '#7b6a5a'];
+    function newGroup(x, withDog) {
       const roll = Math.random();
-      let people = [], dog = null, pace = 24 + Math.random() * 10;
-      if (roll < 0.30) people = [newPerson({ hasPack: true })];
-      else if (roll < 0.55) people = [newPerson({ dx: 0.45 }), newPerson({ dx: -0.45 })];
-      else if (roll < 0.78) {
+      let people = [], dog = null, pace = 40 + Math.random() * 14; // px per second at the reference size
+      if (withDog) { // the last person holds the leash
         people = [newPerson({ pole: false })];
-        dog = { coat: pick(['#b5773a', '#3a302a', '#e2d3b4', '#7b6a5a']), phase: Math.random() * TAU };
-      } else {
+        if (roll < 0.4) people.unshift(newPerson({ dx: -0.8 }));
+        dog = { coat: pick(COATS), phase: Math.random() * TAU };
+      }
+      else if (roll < 0.36) people = [newPerson({ hasPack: true })];
+      else if (roll < 0.68) people = [newPerson({ dx: 0.45 }), newPerson({ dx: -0.45 })];
+      else {
         people = [newPerson({ dx: 0.9, pole: false }), newPerson({ dx: 0.1, size: 0.60, pole: false, kid: true, shorts: true }), newPerson({ dx: -0.7, pole: false })];
         if (Math.random() < 0.4) people.push(newPerson({ dx: -1.45, size: 0.52, pole: false, kid: true, hasPack: false }));
-        pace = 20 + Math.random() * 4;
+        pace = 34 + Math.random() * 6;
       }
       return { x, lane: Math.random(), pace, people, dog, side: G.person * 2.2 };
     }
@@ -995,9 +998,9 @@
       leg(x - 0.14*s, d.phase + Math.PI, d.coat); leg(x + 0.18*s, d.phase + Math.PI * 1.5, d.coat);
     }
 
-    let groups = null, nextGroup = 6;
+    let groups = null, nextGroup = 4;
     function stepHikers(dt) {
-      if (!groups) groups = [newGroup(G.left + VW * 0.22), newGroup(G.left + VW * 0.74)];
+      if (!groups) groups = [newGroup(G.left + VW * 0.22, true), newGroup(G.left + VW * 0.74)];
       groups.forEach(gr => {
         gr.x += gr.pace * dt * G.person / 75;
         gr.people.forEach(p => { p.phase += gr.pace * dt / 75 * TAU / (0.78 * p.size); });
@@ -1007,8 +1010,11 @@
       nextGroup -= dt;
       const enter = G.left - G.person * 2.2, limit = Math.max(2, Math.min(5, Math.round(VW / 330)));
       if (nextGroup <= 0) {
-        if (groups.length < limit && groups.every(gr => gr.x > enter + G.person * 3.5)) groups.push(newGroup(enter));
-        nextGroup = 5 + Math.random() * 9;
+        // Keep one or two dogs on the trail
+        const dogs = groups.filter(gr => gr.dog);
+        const withDog = dogs.every(gr => gr.x > G.left + VW * 0.4) ? dogs.length < 2 : dogs.length === 1 && Math.random() < 0.2;
+        if (groups.length < limit && groups.every(gr => gr.x > enter + G.person * 3.5)) groups.push(newGroup(enter, withDog));
+        nextGroup = 3 + Math.random() * 5.5;
       }
     }
 
@@ -1144,6 +1150,39 @@
       });
     }
 
+    // Dozing with its chin on its paws, nose toward the fire
+    function drawCampDog(g, x, y, s, time) {
+      const breath = Math.sin(time * 1.7) * 0.006 * s, thump = Math.max(0, Math.sin(time * 0.45) - 0.86) * Math.sin(time * 13) * 0.5 * s;
+      const coat = '#b5773a', back = shade(coat, 0.42);
+      g.save();
+      g.translate(x, y); g.scale(-1, 1);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.fillStyle = 'rgba(4,10,10,0.5)'; g.beginPath(); g.ellipse(0, 0.005*s, 0.42*s, 0.04*s, 0, 0, TAU); g.fill();
+      const fur = g.createLinearGradient(-0.32*s, 0, 0.36*s, 0);
+      fur.addColorStop(0, back); fur.addColorStop(0.55, shade(coat, 0.8)); fur.addColorStop(1, '#f0b066');
+      g.strokeStyle = back; g.lineWidth = 0.042*s; // tail
+      g.beginPath(); g.moveTo(-0.25*s, -0.05*s); g.quadraticCurveTo(-0.36*s, -0.015*s, -0.43*s, -0.03*s - Math.abs(thump)); g.stroke();
+      g.fillStyle = fur;
+      g.beginPath(); // back, from rump to shoulders
+      g.moveTo(-0.29*s, -0.01*s);
+      g.bezierCurveTo(-0.33*s, -0.17*s - breath, -0.17*s, -0.195*s - breath, -0.05*s, -0.165*s - breath);
+      g.bezierCurveTo(0.05*s, -0.16*s - breath, 0.10*s, -0.21*s, 0.18*s, -0.17*s);
+      g.bezierCurveTo(0.24*s, -0.13*s, 0.20*s, -0.03*s, 0.17*s, -0.01*s);
+      g.closePath(); g.fill();
+      g.strokeStyle = shade(coat, 0.45); g.lineWidth = 0.012*s; // curve of the hind leg
+      g.beginPath(); g.arc(-0.17*s, -0.065*s, 0.085*s, -2.2, 0.75); g.stroke();
+      limb(g, -0.17*s, -0.022*s, -0.05*s, -0.020*s, 0.040*s, shade(coat, 0.62));
+      limb(g, 0.13*s, -0.026*s, 0.36*s, -0.020*s, 0.040*s, shade(coat, 0.95));
+      limb(g, 0.165*s, -0.165*s, 0.195*s, -0.075*s, 0.024*s, '#a8402f'); // collar
+      g.fillStyle = fur;
+      g.beginPath(); g.ellipse(0.255*s, -0.108*s, 0.075*s, 0.062*s, 0.12, 0, TAU); g.fill();
+      limb(g, 0.29*s, -0.085*s, 0.355*s, -0.072*s, 0.052*s, '#e9a95f');
+      g.fillStyle = '#1b1614'; g.beginPath(); g.arc(0.382*s, -0.084*s, 0.016*s, 0, TAU); g.fill();
+      g.strokeStyle = '#3a2413'; g.lineWidth = 0.010*s; g.beginPath(); g.arc(0.287*s, -0.128*s, 0.014*s, 0.2, Math.PI - 0.2); g.stroke(); // closed eye
+      g.fillStyle = shade(coat, 0.55); g.beginPath(); g.ellipse(0.215*s, -0.095*s, 0.030*s, 0.064*s, 0.2, 0, TAU); g.fill();
+      g.restore();
+    }
+
     function drawCamp(g, time) {
       const s = G.person, x = G.campX, y = G.fireY - G.actorTop;
       const flick = 0.86 + 0.08 * Math.sin(time * 6.3) + 0.06 * Math.sin(time * 14.7 + 1);
@@ -1156,6 +1195,7 @@
       g.drawImage(camp.c, x - camp.w / 2, y - camp.h * 0.72, camp.w, camp.h);
       CAMPERS.forEach(c => drawCamper(g, c, x + c.x * s, y + 0.08 * s, s, time));
       drawFire(g, x, y + 0.08 * s, s, time);
+      drawCampDog(g, x + 0.70 * s, y + 0.27 * s, s * 1.12, time);
       g.save(); // warm air around the fire
       g.globalCompositeOperation = 'lighter';
       const air = g.createRadialGradient(x, y - 0.2*s, 0, x, y - 0.2*s, s * 1.9);

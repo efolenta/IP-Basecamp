@@ -31,7 +31,7 @@ The name comes from the idea of a basecamp — your starting point before a clim
 Everything sits on a single dot-paper page. My IP is on the front and Speedtest is on the back, and switching between them flips the page over.
  
 **A trail by day, a camp by night**
-Hikers and their dogs walk the trail in light mode. In dark mode they stop for the night, with tents and a campfire.
+Hikers and their dogs walk the trail in light mode. In dark mode they stop for the night, with tents, a campfire and a sleeping dog.
  
 **A living mountain scene**
 The background is a hand-painted canvas scene — a Firewatch-inspired landscape with three layers of mountain silhouettes, a treeline of spruce trees, and a sky that actually changes.
